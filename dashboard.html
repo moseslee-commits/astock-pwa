@@ -418,6 +418,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .capital-flow-bar { height: 3px; background: rgba(42,49,66,0.5); border-radius: 2px; margin-top: 4px; overflow: hidden; }
 .capital-flow-bar-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
 .index-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: border-color 0.2s; }
+.index-card { cursor: pointer; }
 .index-card:hover { border-color: var(--accent); }
 .index-card .name { font-size: 13px; color: var(--text-sec); margin-bottom: 8px; }
 .index-card .price { font-size: 24px; font-weight: 700; }
@@ -1349,10 +1350,10 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 <div class="container">
   <div class="section-title">A股大盘指数</div>
   <div class="index-cards" id="indexCards">
-    <div class="index-card"><div class="name">上证指数</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">深证成指</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">创业板指</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">科创50</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=1.000001'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=1.000001'"><div class="name">上证指数</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=0.399001'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=0.399001'"><div class="name">深证成指</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=0.399006'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=0.399006'"><div class="name">创业板指</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=1.000688'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=1.000688'"><div class="name">科创50</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
   </div>
 
   <div class="market-env-panel" id="marketEnvPanel">
@@ -1418,10 +1419,10 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
   <div class="section-title">美股指数</div>
   <div class="index-cards" id="usIndexCards">
-    <div class="index-card"><div class="name">纳斯达克100</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">标普500</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">QQQ ETF</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
-    <div class="index-card"><div class="name">SPY ETF</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=100.NDX'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=100.NDX'"><div class="name">纳斯达克100</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=100.SPX'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=100.SPX'"><div class="name">标普500</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=105.QQQ'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=105.QQQ'"><div class="name">QQQ ETF</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
+    <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=105.SPY'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=105.SPY'"><div class="name">SPY ETF</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
   </div>
 
   <div class="quick-filter">
@@ -6698,7 +6699,7 @@ function showStockDetail(secid) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.7.7 · © 2026 Moses 版权所有<br>
+  v4.7.8 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 

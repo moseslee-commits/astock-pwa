@@ -277,7 +277,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="user-name">投资者</div>
             <div class="user-meta"><span class="sync-dot"></span>数据已同步 · <span id="todayDate"></span></div>
         </div>
-        <div class="header-badge">v4.7.7</div>
+        <div class="header-badge">v4.7.8</div>
     </div>
 </div>
 
@@ -346,30 +346,38 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
 <div class="section">
     <div class="section-title">系统</div>
     <div class="menu-list">
-        <div class="menu-item" onclick="openClearSheet()">
+        <a class="menu-item" href="#clearSheet" onclick="event.preventDefault();openClearSheet()">
             <div class="menu-icon" style="background:rgba(139,149,167,0.15)">🗑️</div>
             <div class="menu-info">
                 <div class="menu-name">清除缓存</div>
                 <div class="menu-desc">清除离线缓存数据</div>
             </div>
             <div class="menu-arrow">›</div>
-        </div>
-        <div class="menu-item" onclick="openVersionSheet()">
+        </a>
+        <a class="menu-item" href="#versionSheet" onclick="event.preventDefault();openVersionSheet()">
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">🏷️</div>
             <div class="menu-info">
                 <div class="menu-name">版本信息</div>
-                <div class="menu-desc">当前 <span data-app-version>v4.7.7</span> · 查看更新记录</div>
+                <div class="menu-desc">当前 <span data-app-version>v4.7.8</span> · 查看更新记录</div>
             </div>
             <div class="menu-arrow">›</div>
-        </div>
-        <div class="menu-item" onclick="openAboutSheet()">
+        </a>
+        <a class="menu-item" href="./CHANGELOG.md">
+            <div class="menu-icon" style="background:rgba(250,173,20,0.15)">📋</div>
+            <div class="menu-info">
+                <div class="menu-name">更新日志</div>
+                <div class="menu-desc">查看全部历史版本与改进记录</div>
+            </div>
+            <div class="menu-arrow">›</div>
+        </a>
+        <a class="menu-item" href="#aboutSheet" onclick="event.preventDefault();openAboutSheet()">
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">ℹ️</div>
             <div class="menu-info">
                 <div class="menu-name">关于</div>
-                <div class="menu-desc">版本 <span data-app-version>v4.7.7</span> · 五维共振选股</div>
+                <div class="menu-desc">版本 <span data-app-version>v4.7.8</span> · 五维共振选股</div>
             </div>
             <div class="menu-arrow">›</div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -388,20 +396,19 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>版本信息</h3>
-        <div class="sheet-body" style="text-align:left">当前版本：v4.7.7
-发布日期：2026-11-24
+        <div class="sheet-body" style="text-align:left">当前版本：<span data-app-version>v4.7.8</span>
 
-最近更新（v4.7.7）
-· K 线构建期快照（baostock 全量 85/85）+ 增量更新，收盘后定时刷新
-· SW 对 data/ 快照网络优先、离线回退，避免跨日读到旧 K 线
-· 修复行情轮询重叠请求（3 次失败后 5 分钟冷却）
-· 在线版本更新提示、CLI 多标的参数支持
+最近更新
+· 美股行情与 K 线链路修复，支持 A股 / 港股 / 美股实时查询
+· 全部菜单与导航接入可用页面，所有入口指向实时数据
+· 选股器全市场股票池与筛选，手机端行情页支持搜索与自选
+· 在线版本更新提示、APK 下载与历史记录
 
 在线版本更新
 · 网页版：<a href="https://moseslee-commits.github.io/astock-pwa/dashboard.html" style="color:#818cf8;word-break:break-all">打开在线看板</a>
-· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.7.7.apk" style="color:#818cf8;word-break:break-all">下载 v4.7.7 APK</a>
-
-历史版本见 CHANGELOG.md
+· 行情查询：<a href="https://moseslee-commits.github.io/astock-pwa/quote.html" style="color:#818cf8;word-break:break-all">打开实时行情</a>
+· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.7.8.apk" style="color:#818cf8;word-break:break-all">下载 <span data-app-version>v4.7.8</span> APK</a>
+· 更新日志：<a href="./CHANGELOG.md" style="color:#818cf8">CHANGELOG.md</a>
 
 © 2026 Moses 版权所有
 moses.lee@outlook.com</div>
@@ -417,7 +424,7 @@ moses.lee@outlook.com</div>
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>关于系统</h3>
-        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.7.7</span>
+        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.7.8</span>
 
 五维共振策略 · 75只龙头股
 数据来源：东方财富实时行情
@@ -450,7 +457,7 @@ moses.lee@outlook.com</div>
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-window.APP_VERSION = '4.7.7';
+window.APP_VERSION = '4.7.8';
 // 日期
 document.getElementById('todayDate').textContent = new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric', weekday:'short'});
 
@@ -528,7 +535,7 @@ function doClearCache() {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.7.7 · © 2026 Moses 版权所有<br>
+  v4.7.8 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 

@@ -71,6 +71,12 @@ tr:hover { background: #1c2128; }
 }
 /* ===== /MOBILE APP UI v3.1 ===== */
 /* ===== /MOBILE APP UI v3 ===== */
+/* 统一底部导航（全站链接入口） */
+body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; background: rgba(10,14,23,.97); border-top: 1px solid #273244; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.bottom-nav a { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #8b95a7; text-decoration: none; font-size: 10px; }
+.bottom-nav a .icon { font-size: 18px; line-height: 1; }
+.bottom-nav a.active { color: #818cf8; }
 </style>
 
 <!-- AST_STYLE_START -->
@@ -107,6 +113,14 @@ tr:hover { background: #1c2128; }
 <!-- AST_STYLE_END -->
 </head>
 <body>
+<div class="bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon">📊</span><span>看板</span></a>
+  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon">🎯</span><span>选股</span></a>
+  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span><span>行情</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span><span>持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span><span>预警</span></a>
+  <a class="mobile-nav-item active" href="./mobile.html"><span class="icon">👤</span><span>我的</span></a>
+</div>
 <div class="container">
   <a href="mobile.html" class="back-btn">← 返回首页</a>
   <h1>📊 全策略资金曲线对比</h1>
@@ -420,7 +434,7 @@ window.addEventListener('resize', drawYearlyChart);
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px 20px;line-height:1.7">
-  v4.7.7 · © 2026 Moses 版权所有<br>
+  v4.7.8 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 

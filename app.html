@@ -165,6 +165,7 @@
     transition: all 0.2s;
     border-left: 3px solid transparent;
     font-size: 13px; color: var(--text-sec);
+    text-decoration: none;
   }
   .nav-item:hover { background: var(--bg-ter); color: var(--text); }
   .nav-item.active {
@@ -297,6 +298,12 @@
   }
   .about-info-label { font-size: 11px; color: var(--text-sec); }
   .about-info-value { font-size: 15px; font-weight: 600; margin-top: 5px; }
+  .about-link {
+    display: block; padding: 12px; border-radius: 8px;
+    background: var(--bg-sec); color: var(--text);
+    text-decoration: none; font-size: 13px; text-align: center;
+  }
+  .about-link:hover { color: var(--accent); }
 
   /* Toast提示 */
   #toastContainer {
@@ -378,7 +385,7 @@
   <div class="titlebar-left">
     <div class="app-logo">A</div>
     <span class="app-title">A股智能选股系统</span>
-    <span class="app-version">v2.0 Pro</span><span id="apiStatus" style="font-size:10px;color:#666;margin-left:8px">检测中...</span>
+    <span class="app-version"><span data-app-version>v4.7.8</span> Pro</span><span id="apiStatus" style="font-size:10px;color:#666;margin-left:8px">检测中...</span>
   </div>
   <div class="titlebar-right">
     <button class="titlebar-btn" onclick="minimizeWindow()" title="最小化">─</button>
@@ -393,40 +400,40 @@
   <div class="sidebar">
     <div class="sidebar-section">
       <div class="sidebar-section-title">主功能</div>
-      <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard', this)">
+      <a class="nav-item active" data-page="dashboard" href="dashboard.html" onclick="switchPage('dashboard', this); return false;">
         <span class="nav-icon">📊</span>实时看板
-      </div>
-      <div class="nav-item" data-page="quote" onclick="switchPage('quote', this)">
+      </a>
+      <a class="nav-item" data-page="quote" href="quote.html" onclick="switchPage('quote', this); return false;">
         <span class="nav-icon">📈</span>行情查询
-      </div>
-      <div class="nav-item" data-page="screener" onclick="switchPage('screener', this)">
+      </a>
+      <a class="nav-item" data-page="screener" href="stock-picker.html" onclick="switchPage('screener', this); return false;">
         <span class="nav-icon">🔍</span>智能选股
         <span class="nav-badge">81</span>
-      </div>
-      <div class="nav-item" data-page="backtest" onclick="switchPage('backtest', this)">
+      </a>
+      <a class="nav-item" data-page="backtest" href="strategy-comparison.html" onclick="switchPage('backtest', this); return false;">
         <span class="nav-icon">📈</span>策略回测
-      </div>
-      <div class="nav-item" data-page="portfolio" onclick="switchPage('portfolio', this)">
+      </a>
+      <a class="nav-item" data-page="portfolio" href="portfolio.html" onclick="switchPage('portfolio', this); return false;">
         <span class="nav-icon">💼</span>持仓管理
-      </div>
+      </a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-section-title">工具</div>
-      <div class="nav-item" data-page="history" onclick="switchPage('history', this)">
+      <a class="nav-item" data-page="history" href="history.html" onclick="switchPage('history', this); return false;">
         <span class="nav-icon">📋</span>选股历史
-      </div>
-      <div class="nav-item" data-page="alert" onclick="switchPage('alert', this)">
+      </a>
+      <a class="nav-item" data-page="alert" href="price-alert.html" onclick="switchPage('alert', this); return false;">
         <span class="nav-icon">🔔</span>价格预警
-      </div>
+      </a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-section-title">系统</div>
-      <div class="nav-item" data-page="settings" onclick="switchPage('settings', this)">
+      <a class="nav-item" data-page="settings" href="mobile.html" onclick="switchPage('settings', this); return false;">
         <span class="nav-icon">⚙️</span>设置
-      </div>
-      <div class="nav-item" data-page="about" onclick="switchPage('about', this)">
+      </a>
+      <a class="nav-item" data-page="about" href="mobile.html#about" onclick="switchPage('about', this); return false;">
         <span class="nav-icon">ℹ️</span>关于
-      </div>
+      </a>
     </div>
     <div class="sidebar-footer">
       <div class="status-item">
@@ -597,7 +604,7 @@
         <div class="about-info">
           <div class="about-info-item">
             <div class="about-info-label">版本</div>
-            <div class="about-info-value">v2.0 Pro</div>
+            <div class="about-info-value"><span data-app-version>v4.7.8</span> Pro</div>
           </div>
           <div class="about-info-item">
             <div class="about-info-label">股票池</div>
@@ -619,6 +626,12 @@
             <div class="about-info-label">最大回撤</div>
             <div class="about-info-value">-4.53%</div>
           </div>
+        </div>
+        <div class="about-links" style="margin-top:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+          <a class="about-link" href="quote.html">📈 实时行情查询</a>
+          <a class="about-link" href="dashboard.html">📊 实时看板</a>
+          <a class="about-link" href="mobile.html">🏷️ 版本与设置</a>
+          <a class="about-link" href="CHANGELOG.md">📋 更新日志</a>
         </div>
         <div style="margin-top:24px;font-size:11px;color:var(--text-sec);text-align:center">
           本软件仅供学习研究使用，不构成投资建议<br>
@@ -864,7 +877,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px 20px;line-height:1.7">
-  v4.7.7 · © 2026 Moses 版权所有<br>
+  v4.7.8 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
