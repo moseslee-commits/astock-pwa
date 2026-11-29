@@ -277,7 +277,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="user-name">投资者</div>
             <div class="user-meta"><span class="sync-dot"></span>数据已同步 · <span id="todayDate"></span></div>
         </div>
-        <div class="header-badge">v4.7.8</div>
+        <div class="header-badge">v4.7.9</div>
     </div>
 </div>
 
@@ -358,7 +358,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">🏷️</div>
             <div class="menu-info">
                 <div class="menu-name">版本信息</div>
-                <div class="menu-desc">当前 <span data-app-version>v4.7.8</span> · 查看更新记录</div>
+                <div class="menu-desc">当前 <span data-app-version>v4.7.9</span> · 查看更新记录</div>
             </div>
             <div class="menu-arrow">›</div>
         </a>
@@ -374,7 +374,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">ℹ️</div>
             <div class="menu-info">
                 <div class="menu-name">关于</div>
-                <div class="menu-desc">版本 <span data-app-version>v4.7.8</span> · 五维共振选股</div>
+                <div class="menu-desc">版本 <span data-app-version>v4.7.9</span> · 五维共振选股</div>
             </div>
             <div class="menu-arrow">›</div>
         </a>
@@ -396,7 +396,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>版本信息</h3>
-        <div class="sheet-body" style="text-align:left">当前版本：<span data-app-version>v4.7.8</span>
+        <div class="sheet-body" style="text-align:left">当前版本：<span data-app-version>v4.7.9</span>
 
 最近更新
 · 美股行情与 K 线链路修复，支持 A股 / 港股 / 美股实时查询
@@ -405,9 +405,9 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
 · 在线版本更新提示、APK 下载与历史记录
 
 在线版本更新
-· 网页版：<a href="https://moseslee-commits.github.io/astock-pwa/dashboard.html" style="color:#818cf8;word-break:break-all">打开在线看板</a>
-· 行情查询：<a href="https://moseslee-commits.github.io/astock-pwa/quote.html" style="color:#818cf8;word-break:break-all">打开实时行情</a>
-· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.7.8.apk" style="color:#818cf8;word-break:break-all">下载 <span data-app-version>v4.7.8</span> APK</a>
+· 网页版：<a data-channel="web" href="https://moseslee-commits.github.io/astock-pwa/dashboard.html" style="color:#818cf8;word-break:break-all">打开在线看板</a>
+· 行情查询：<a data-channel="web" href="https://moseslee-commits.github.io/astock-pwa/quote.html" style="color:#818cf8;word-break:break-all">打开实时行情</a>
+<span data-channel="apk">· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.7.9.apk" style="color:#818cf8;word-break:break-all">下载 <span data-app-version>v4.7.9</span> APK</a></span>
 · 更新日志：<a href="./CHANGELOG.md" style="color:#818cf8">CHANGELOG.md</a>
 
 © 2026 Moses 版权所有
@@ -424,7 +424,7 @@ moses.lee@outlook.com</div>
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>关于系统</h3>
-        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.7.8</span>
+        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.7.9</span>
 
 五维共振策略 · 75只龙头股
 数据来源：东方财富实时行情
@@ -457,7 +457,7 @@ moses.lee@outlook.com</div>
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-window.APP_VERSION = '4.7.8';
+window.APP_VERSION = '4.7.9';
 // 日期
 document.getElementById('todayDate').textContent = new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric', weekday:'short'});
 
@@ -535,7 +535,7 @@ function doClearCache() {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.7.8 · © 2026 Moses 版权所有<br>
+  v4.7.9 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -668,19 +668,60 @@ function doClearCache() {
     return 0;
   }
 
-  function updateURL() {
-    return 'https://moseslee-commits.github.io/astock-pwa/version.js';
+  // Web 与 APK 是两个独立发布通道：Web 只读 version-web.js（不含 APK 下载地址），
+  // APK 读 version.js（含安装包）。UA 里的 AStockApp/ 保证从任意 APK 页面打开都能识别。
+  function isAndroidApp() {
+    if (global.ASTOCK_APP === true) return true;
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /AStockApp\//i.test(ua);
+  }
+
+  function updateURL(channel) {
+    var mode = channel || (isAndroidApp() ? 'apk' : 'web');
+    var base = 'https://moseslee-commits.github.io/astock-pwa/';
+    return base + (mode === 'apk' ? 'version.js' : 'version-web.js');
+  }
+
+  function channelRelease(release, channel) {
+    if (!release) return release;
+    var mode = channel || (isAndroidApp() ? 'apk' : 'web');
+    var out = {
+      version: release.version, code: release.code,
+      page: release.page, notes: release.notes, date: release.date,
+      channel: mode === 'apk' ? 'apk' : 'web'
+    };
+    if (mode === 'apk') out.apk = release.apk;
+    return out;
+  }
+
+  function versionText(value) {
+    var m = /^\s*v?(\d+(?:\.\d+){1,3})\s*$/i.exec(String(value == null ? '' : value));
+    return m ? m[1] : '';
+  }
+
+  // 本地版本只允许合法版本串：APP_VERSION > data-app-version > 版本角标。
+  // 角标若是数量（如 81）不会被误当作版本，避免“同版本误弹更新”。
+  function resolveLocalVersion(options) {
+    options = options || {};
+    var candidates = [options.localVersion, global.APP_VERSION];
+    var nodes = document.querySelectorAll ? document.querySelectorAll('[data-app-version]') : [];
+    for (var i = 0; i < nodes.length; i++) {
+      candidates.push(nodes[i] && nodes[i].textContent);
+    }
+    var badge = document.querySelector ? document.querySelector('.header-badge') : null;
+    if (badge) candidates.push(badge.textContent);
+    for (var j = 0; j < candidates.length; j++) {
+      var value = versionText(candidates[j]);
+      if (value) return value;
+    }
+    return '';
   }
 
   function checkUpdate(options) {
     options = options || {};
-    var local = options.localVersion;
-    if (!local) {
-      var badge = document.querySelector('.header-badge');
-      local = (badge && badge.textContent || '').replace(/^v/i, '').trim();
-    }
-    if (!local && options.useAppVersion && global.APP_VERSION) local = global.APP_VERSION;
-    var url = options.url || updateURL();
+    var local = resolveLocalVersion(options);
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
+    var url = options.url || updateURL(channel);
     var script = document.createElement('script');
     var settled = false;
     var timer = setTimeout(function () { finish(new Error('版本检查超时')); }, options.timeout || 6000);
@@ -690,16 +731,22 @@ function doClearCache() {
       settled = true;
       clearTimeout(timer);
       if (script.parentNode) script.parentNode.removeChild(script);
-      var release = global.ASTOCK_RELEASE;
+      var release = channel === 'apk' ? global.ASTOCK_RELEASE : global.ASTOCK_WEB_RELEASE;
       if (err) {
         if (options.onError) options.onError(err);
         return;
       }
+      release = channelRelease(release, channel);
       if (!release || !release.version) {
         if (options.onError) options.onError(new Error('版本清单无效'));
         return;
       }
       if (options.onRelease) options.onRelease(release);
+      // 本地版本未知时不弹窗，避免把任意文案误判为旧版本。
+      if (!local) {
+        if (options.onCurrent) options.onCurrent(release, '');
+        return;
+      }
       if (compareVersions(release.version, local) > 0) {
         if (options.onUpdate) options.onUpdate(release, local);
       } else if (options.onCurrent) {
@@ -708,6 +755,7 @@ function doClearCache() {
     }
 
     global.ASTOCK_RELEASE = undefined;
+    global.ASTOCK_WEB_RELEASE = undefined;
     script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
     script.onload = function () { finish(); };
     script.onerror = function () { finish(new Error('版本清单加载失败')); };
@@ -716,6 +764,8 @@ function doClearCache() {
 
   function showUpdateBanner(release, options) {
     options = options || {};
+    var channel = options.channel || release.channel || (isAndroidApp() ? 'apk' : 'web');
+    var apk = channel === 'apk' ? release.apk : '';
     var id = 'ast-update-banner';
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -727,8 +777,9 @@ function doClearCache() {
     text.style.cssText = 'flex:1;line-height:1.5';
     text.textContent = '发现新版本 v' + release.version + (release.notes ? '：' + release.notes : '');
     var btn = document.createElement('a');
-    btn.textContent = '下载更新';
-    btn.href = release.apk || release.page || updateURL();
+    btn.textContent = apk ? '下载更新' : '打开新版网页';
+    btn.href = apk || release.page || updateURL(channel);
+    btn.setAttribute('data-update-channel', channel);
     btn.style.cssText = 'flex:none;background:#3b82f6;color:#fff;border-radius:6px;padding:6px 12px;text-decoration:none;white-space:nowrap';
     var close = document.createElement('button');
     close.type = 'button';
@@ -744,24 +795,29 @@ function doClearCache() {
     return box;
   }
 
-  // 防骚扰记忆：用户点“稍后再说”后，记住该版本，本次安装内不再重复弹窗。
-  var SKIP_KEY = 'astock_update_skipped';
-  function skippedVersion() {
-    try { return global.localStorage && global.localStorage.getItem(SKIP_KEY) || ''; }
+  // 防骚扰记忆：Web 与 APK 分开记录，避免一个通道的“稍后”影响另一个通道。
+  function skipKey(channel) {
+    return 'astock_update_skipped_' + (channel === 'apk' ? 'apk' : 'web');
+  }
+  function skippedVersion(channel) {
+    try { return global.localStorage && global.localStorage.getItem(skipKey(channel)) || ''; }
     catch (e) { return ''; }
   }
-  function rememberSkip(version) {
-    try { if (global.localStorage) global.localStorage.setItem(SKIP_KEY, version); }
+  function rememberSkip(version, channel) {
+    try { if (global.localStorage) global.localStorage.setItem(skipKey(channel), version); }
     catch (e) { /* 隐私模式/沙箱下忽略 */ }
   }
-  function clearSkip() {
-    try { if (global.localStorage) global.localStorage.removeItem(SKIP_KEY); }
+  function clearSkip(channel) {
+    try { if (global.localStorage) global.localStorage.removeItem(skipKey(channel)); }
     catch (e) { /* 忽略 */ }
   }
 
   // 启动时模态更新弹窗：显示版本号、更新说明、下载按钮。
   function showUpdateDialog(release, options) {
     options = options || {};
+    var channel = options.channel || release.channel || (isAndroidApp() ? 'apk' : 'web');
+    var apk = channel === 'apk' ? release.apk : '';
+    var target = apk || release.page || updateURL(channel);
     var id = 'ast-update-dialog';
     var old = document.getElementById(id);
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -770,6 +826,7 @@ function doClearCache() {
     mask.id = id;
     mask.setAttribute('role', 'dialog');
     mask.setAttribute('aria-modal', 'true');
+    mask.setAttribute('data-update-channel', channel);
     mask.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:24px';
 
     var card = document.createElement('div');
@@ -781,7 +838,8 @@ function doClearCache() {
 
     var sub = document.createElement('div');
     sub.style.cssText = 'font-size:12px;color:#8b95a7;margin-bottom:12px';
-    sub.textContent = '当前版本 v' + (options.localVersion || currentVersion());
+    sub.textContent = '当前版本 v' + (options.localVersion || currentVersion()) +
+      (channel === 'web' ? ' · 本次仅更新网页版' : ' · 安卓安装包更新');
 
     var notes = document.createElement('div');
     notes.style.cssText = 'font-size:13px;line-height:1.65;color:#c3cbd8;background:rgba(99,102,241,.1);border-radius:10px;padding:10px 12px;margin-bottom:18px;white-space:pre-wrap';
@@ -795,18 +853,19 @@ function doClearCache() {
     later.textContent = '稍后再说';
     later.style.cssText = 'flex:1;background:transparent;color:#8b95a7;border:1px solid #2a3142;border-radius:9px;padding:11px;font-size:14px;cursor:pointer';
     later.onclick = function () {
-      rememberSkip(release.version);
+      rememberSkip(release.version, channel);
       if (mask.parentNode) mask.parentNode.removeChild(mask);
       if (options.onLater) options.onLater();
     };
 
     var download = document.createElement('a');
-    download.textContent = '立即下载';
-    download.href = release.apk || release.page || updateURL();
-    download.setAttribute('download', '');
+    download.textContent = apk ? '立即下载 APK' : '打开最新版网页';
+    download.href = target;
+    download.setAttribute('data-update-channel', channel);
+    if (apk) download.setAttribute('download', '');
     download.style.cssText = 'flex:1;text-align:center;background:#6366f1;color:#fff;border-radius:9px;padding:11px;font-size:14px;text-decoration:none;font-weight:600';
     download.onclick = function () {
-      clearSkip();
+      clearSkip(channel);
       if (options.onDownload) options.onDownload();
     };
 
@@ -823,17 +882,19 @@ function doClearCache() {
     return mask;
   }
 
-  // 统一入口：APK 与 PWA 打开时都检查；发现新版本弹模态框，尊重“稍后”记忆。
+  // 两个通道各自检查：Web 打开新版网页，APK 下载安装包；尊重各自通道的“稍后”记忆。
   function maybeCheckUpdate(options) {
     options = options || {};
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
     checkUpdate({
+      channel: channel,
       localVersion: options.localVersion || global.APP_VERSION,
-      useAppVersion: true,
       timeout: options.timeout || 8000,
       onRelease: options.onRelease,
       onUpdate: function (release, local) {
-        if (skippedVersion() === release.version) return;
+        if (skippedVersion(channel) === release.version) return;
         showUpdateDialog(release, {
+          channel: channel,
           localVersion: local,
           onDownload: options.onDownload,
           onLater: options.onLater
@@ -844,9 +905,12 @@ function doClearCache() {
   }
 
   // 手动检查：忽略“稍后”记忆，无新版本时给出明确反馈。
-  function checkUpdateNow() {
-    clearSkip();
+  function checkUpdateNow(options) {
+    options = options || {};
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
+    clearSkip(channel);
     maybeCheckUpdate({
+      channel: channel,
       localVersion: global.APP_VERSION,
       onError: function () {
         if (global.showToast) showToast('检查失败，请确认网络后重试', 'error');
@@ -876,7 +940,9 @@ function doClearCache() {
   function currentVersion() {
     // 本地版本优先：APK 由 gen_assets 注入，PWA 由构建脚本注入。
     // 线上清单只作兜底，避免把“当前版本”错显示成可升级的最新版。
-    return global.APP_VERSION || (global.ASTOCK_RELEASE && global.ASTOCK_RELEASE.version) || '';
+    return resolveLocalVersion() ||
+      (global.ASTOCK_RELEASE && global.ASTOCK_RELEASE.version) ||
+      (global.ASTOCK_WEB_RELEASE && global.ASTOCK_WEB_RELEASE.version) || '';
   }
 
   // 单一真相源：把所有 [data-app-version] 元素填充为当前版本，
@@ -888,9 +954,22 @@ function doClearCache() {
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = 'v' + v;
   }
 
+  // 页面内按运行通道显示对应入口：Web 隐藏 APK 下载，APK 隐藏网页更新说明。
+  function syncChannelUI() {
+    var mode = isAndroidApp() ? 'apk' : 'web';
+    var nodes = document.querySelectorAll('[data-channel]');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var channel = node.getAttribute && node.getAttribute('data-channel');
+      if (!channel) continue;
+      node.style.display = channel === mode ? '' : 'none';
+    }
+  }
+
   function initUpdateChecks() {
     syncVersionLabels();
-    // APK 与 PWA 打开时都检查版本：新版本上传后，用户进入应用即弹下载提示。
+    syncChannelUI();
+    // Web / APK 各自读取独立版本清单，只提示对应平台的更新。
     maybeCheckUpdate({
       localVersion: global.APP_VERSION,
       onError: function () { /* 离线时静默降级，不影响离线使用 */ }
@@ -1172,6 +1251,11 @@ function doClearCache() {
     clearMemo: clearMemo,
     batchRun: batchRun,
     compareVersions: compareVersions,
+    resolveLocalVersion: resolveLocalVersion,
+    isAndroidApp: isAndroidApp,
+    updateURL: updateURL,
+    channelRelease: channelRelease,
+    syncChannelUI: syncChannelUI,
     checkUpdate: checkUpdate,
     showUpdateBanner: showUpdateBanner,
     showUpdateDialog: showUpdateDialog,

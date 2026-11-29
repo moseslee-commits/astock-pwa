@@ -1,9 +1,10 @@
-/* 线上版本清单：由构建脚本复制发布，供 APK / PWA 以 JSONP 方式加载（绕过 file:// CORS） */
+/* 安卓版更新清单：仅 APK 使用，供旧包以 JSONP 方式加载（绕过 file:// CORS） */
 window.ASTOCK_RELEASE = {
-  "version": "4.7.8",
-  "code": 478,
-  "apk": "https://moseslee-commits.github.io/astock-pwa/astock_v4.7.8.apk",
+  "version": "4.7.9",
+  "code": 479,
+  "apk": "https://moseslee-commits.github.io/astock-pwa/astock_v4.7.9.apk",
   "page": "https://moseslee-commits.github.io/astock-pwa/mobile.html",
-  "notes": "全站菜单与入口补齐链接：应用侧边栏、我的页系统菜单、分析页底部导航、旧版页面导航与指数卡片均可跳转实时行情；新增更新日志入口；修正沪市指数代码归一化。",
-  "date": "2026-11-29"
+  "notes": "安卓版 4.7.9：Web/APK 更新通道分离；同版本不再弹出更新；版本判断改用 APP_VERSION，避免误弹。",
+  "date": "2026-11-29",
+  "channel": "apk"
 };
