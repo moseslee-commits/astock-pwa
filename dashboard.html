@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.1';</script>
+<script>window.APP_VERSION = '4.8.2';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -1518,7 +1518,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
   <!-- 板块资金流向 -->
   <div class="sector-rank-panel capital-flow-panel">
-    <div class="section-title" style="margin-bottom:8px">板块资金流向 <span style="font-size:11px;color:var(--text-sec);font-weight:400">主力净流入</span></div>
+    <div class="section-title" style="margin-bottom:8px">板块资金流向 <span style="font-size:11px;color:var(--text-sec);font-weight:400">主动净买入估算</span></div>
     <div id="capitalFlowList">
       <div class="chart-loading">加载中...</div>
     </div>
@@ -1676,7 +1676,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
   <div class="footer">
     <div class="note">
-      <strong>五维共振参考分（当前实际评分）：</strong>基本面25% + 估值面20% + 资金面20% + 技术面25% + 风险面10%，基本面与估值按行业内 Z-score 中性化；评分≥75为优质标的，附高波动/过热风险标签。资金面含实时主力净流入，无历史序列，不可回测。（原「私募级三因子共振：质量30%+聪明钱30%+技术择时40%」为历史方案，对应函数未接入，仅保留代码。）原7项策略条件（最优参数版）：①均线多头排列 ②均线粘合(MA20与MA30差<6%) ③近5日涨停 ④阴线回踩(跌幅-1.0%~-3.0%) ⑤贴近10日线(偏离<3.0%) ⑥健康缩量(0.4~0.7倍) ⑦排除ST<br>
+      <strong>五维共振参考分（当前实际评分）：</strong>基本面25% + 估值面20% + 资金面20% + 技术面25% + 风险面10%，基本面与估值按行业内 Z-score 中性化；评分≥75为优质标的，附高波动/过热风险标签。资金面权重为 量比30% + 换手30% + 资金方向40%；资金方向优先用东财主力净流入，东财不可用时改用腾讯快照的外盘/内盘「主动买盘占比」（主动买÷总成交量），均为实时值、无历史序列、不可回测。（原「私募级三因子共振：质量30%+聪明钱30%+技术择时40%」为历史方案，对应函数未接入，仅保留代码。）原7项策略条件（最优参数版）：①均线多头排列 ②均线粘合(MA20与MA30差<6%) ③近5日涨停 ④阴线回踩(跌幅-1.0%~-3.0%) ⑤贴近10日线(偏离<3.0%) ⑥健康缩量(0.4~0.7倍) ⑦排除ST<br>
       <strong>美股/中概股6项策略条件：</strong>①均线多头排列 ②均线粘合 ③近5日大涨 ④阴线回踩(-1.0%~-3.0%) ⑤贴近10日线(偏离<3.0%) ⑥健康缩量(0.4~0.7倍)<br>
       <strong>最优参数：</strong>基于365天20只A股科技股网格搜索优化，累计收益+44%，夏普1.53，最低5条件触发信号。<br>
       <strong>满足条件列：</strong>A股显示 X/7，中概股显示 X/6，美股显示 X/6或"--"。鼠标悬停查看各项明细。颜色：红≥5条件(买入信号)，橙≥3条件，灰<3条件。<br>
@@ -1956,7 +1956,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
         <div style="font-weight:600;margin-bottom:8px">策略说明</div>
         <div style="font-size:13px;color:var(--text-sec);line-height:1.8">
           <p><strong>五维共振选股体系</strong>：基本面25% + 估值面20% + 资金面20% + 技术面25% + 风险面10%</p>
-          <p style="color:#f59e0b"><strong>口径提示</strong>：本页评分为展示层参考分，资金面依赖实时主力净流入（无历史序列），不可回测；页面上的业绩数字对应「可回测五维 V1」（趋势/动量/量价/波动/位置），与该评分不是同一实现。</p>
+          <p style="color:#f59e0b"><strong>口径提示</strong>：本页评分为展示层参考分，资金面依赖实时资金方向（东财主力净流入；东财不可用时为腾讯外盘/内盘算出的主动买盘占比），无历史序列，不可回测；页面上的业绩数字对应「可回测五维 V1」（趋势/动量/量价/波动/位置），与该评分不是同一实现。</p>
           <p><strong>买入条件</strong>：综合评分≥75分，五维均≥60分，通过风险排除</p>
           <p><strong>卖出条件</strong>：评分降至60分以下，或触发止损（-5%），或持有超过10个交易日</p>
           <p><strong>回测区间</strong>：2025-09 至 2026-09，覆盖牛熊转换</p>
@@ -2554,8 +2554,9 @@ async function fetchKline(secid) {
 }
 
 async function fetchKlineHK(hkCode, usSecid) {
-  // 腾讯港股日K
-  const tq = 'hk' + hkCode;
+  // 腾讯港股日K（调用方可能已带 hk 前缀，避免出现 hkhk09988）
+  const rawHk = String(hkCode || '').trim().toLowerCase();
+  const tq = /^hk/.test(rawHk) ? rawHk : 'hk' + rawHk;
   const url = 'https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=' + tq + ',day,,,80,qfq';
   try {
     const resp = await fetch(url);
@@ -3055,21 +3056,38 @@ function calcFiveDimensionScore(stock, rt, cond, klines, indexChange5d) {
   const mainFlow = (rt.f62 && rt.f62 !== '-' && rt.f62 !== '') ? Number(rt.f62) : null;
   const turnoverAmt = (rt.f6 && rt.f6 !== '-' && rt.f6 !== '') ? Number(rt.f6) : null;
   const flowRatio = (mainFlow !== null && turnoverAmt && turnoverAmt > 0) ? (mainFlow / turnoverAmt) : null;
+  // 腾讯口径：外盘（主动买）/（外盘+内盘），东财停用后作为资金方向指标
+  const activeBuy = (typeof rt.__activeBuy === 'number' && isFinite(rt.__activeBuy)) ? rt.__activeBuy : null;
+  let flowSrc = 'none';
   if (flowRatio !== null) {
+    flowSrc = 'em_main';
     if (flowRatio >= 0.05) flowScore = 95;        // 主力强流入(占成交额5%+)
     else if (flowRatio >= 0.02) flowScore = 85;   // 明显流入
     else if (flowRatio >= 0) flowScore = 70;      // 小幅流入
     else if (flowRatio >= -0.02) flowScore = 50;  // 小幅流出
     else if (flowRatio >= -0.05) flowScore = 35;  // 明显流出
     else flowScore = 20;                          // 大幅流出
+  } else if (activeBuy !== null) {
+    flowSrc = 'tx_active';
+    if (activeBuy >= 0.60) flowScore = 95;        // 主动买盘压倒性
+    else if (activeBuy >= 0.55) flowScore = 85;   // 主动买占优
+    else if (activeBuy >= 0.52) flowScore = 70;   // 略偏买
+    else if (activeBuy >= 0.48) flowScore = 50;   // 多空均衡
+    else if (activeBuy >= 0.45) flowScore = 35;   // 略偏卖
+    else flowScore = 20;                          // 主动卖占优
   }
-  capitalScore = (flowRatio !== null)
+  const hasFlow = flowSrc !== 'none';
+  capitalScore = hasFlow
     ? volScore * 0.3 + turnScore * 0.3 + flowScore * 0.4
-    : volScore * 0.5 + turnScore * 0.5;   // 无主力净流入时（腾讯兜底）按可观测的两项重归一，不用 50 分拉低整体
+    : volScore * 0.5 + turnScore * 0.5;   // 两项都取不到时才按可观测项重归一
   capitalDetails.volRatio = volRatio.toFixed(2);
   capitalDetails.turnover = turnover.toFixed(2) + '%';
-  capitalDetails.mainFlow = mainFlow !== null ? (mainFlow > 0 ? '+' : '') + (mainFlow / 1e8).toFixed(2) + '亿' : '--';
+  capitalDetails.mainFlow = mainFlow !== null ? (mainFlow > 0 ? '+' : '') + (mainFlow / 1e8).toFixed(2) + '亿'
+    : (flowSrc === 'tx_active' ? '东财停用，见主动买占比' : '--');
   capitalDetails.flowRatio = flowRatio !== null ? (flowRatio >= 0 ? '+' : '') + (flowRatio * 100).toFixed(1) + '%' : '--';
+  capitalDetails.activeBuy = activeBuy !== null ? (activeBuy * 100).toFixed(1) + '%' : '--';
+  capitalDetails.flowSrc = flowSrc;
+  capitalDetails.flowScore = Math.round(flowScore);
 
   // ===== 4. 技术面评分 (25%) =====
   // 基于7个策略条件的满足数
@@ -3381,35 +3399,51 @@ function diffFromTencentQuote(q) {
     f20: q.total_mv || 0, f21: q.float_mv || 0,
     f23: (isFinite(q.pb) && Number(q.pb) > 0) ? Math.round(Number(q.pb) * 100) : '-',
     f37: null, f40: null, f41: null, f42: null,
-    f62: null,   // 腾讯快照无主力净流入，资金面该项按中性（50）处理，不当作 0 流入
-    f116: q.total_mv || 0, f117: 0, __src: 'tencent'
+    f62: null,   // 腾讯快照无主力净流入；资金方向改用外盘/内盘（rt.__activeBuy）
+    f116: q.total_mv || 0, f117: 0,
+    __src: 'tencent',
+    __outer: q.outer || 0, __inner: q.inner || 0,
+    __activeBuy: (typeof q.active_buy === 'number' && isFinite(q.active_buy)) ? q.active_buy : null
   };
 }
+function waitForAst(timeout) {
+  // 首屏 fetchData 可能早于页面底部的 AST 公共层解析，先等它就位，避免误判"腾讯不可用"
+  return new Promise(function (resolve) {
+    if (window.AST && typeof window.AST.fetchQuotes === 'function') { resolve(window.AST); return; }
+    var t0 = Date.now();
+    var timer = setInterval(function () {
+      if (window.AST && typeof window.AST.fetchQuotes === 'function') {
+        clearInterval(timer); resolve(window.AST);
+      } else if (Date.now() - t0 > (timeout || 3000)) {
+        clearInterval(timer); resolve(null);
+      }
+    }, 50);
+  });
+}
 async function fetchTencentFallback(secids) {
-  if (!window.AST || typeof window.AST.fetchQuotes !== 'function') return [];
+  const ast = await waitForAst(3000);
+  if (!ast) return [];
   try {
-    const quotes = await window.AST.fetchQuotes(secids);
+    const quotes = await ast.fetchQuotes(secids);
     return (quotes || []).map(diffFromTencentQuote).filter(Boolean);
   } catch (e) { return []; }
 }
 function setSourceBar(kind, count) {
   const el = document.getElementById('srcBar');
+  // 供验收脚本读当前数据源
+  document.documentElement.setAttribute('data-quote-src', kind || '');
   if (!el) return;
-  if (kind === 'eastmoney') { el.hidden = true; return; }
-  if (kind === 'tencent') {
-    el.className = 'ast-srcbar';
-    el.innerHTML = '<span class="dot"></span><span class="txt">东方财富接口不可用，已自动切换腾讯行情（' + count +
-      ' 条，价格/换手/量比/PE/PB 已按东财口径对齐）；ROE、增速等财务指标与主力净流入暂缺，相关维度按中性计分。</span><button type="button">重试东财</button>';
-  } else {
-    el.className = 'ast-srcbar err';
-    el.innerHTML = '<span class="dot"></span><span class="txt">行情接口全部不可用，请检查网络后重试。</span>' +
-      '<button type="button">重新加载</button>';
+  if (kind === 'eastmoney' || kind === 'tencent') {
+    // 腾讯已是常规主源（东财行情接口已被服务端封禁），不再常驻提示条，避免误以为故障
+    el.hidden = true;
+    el.innerHTML = '';
+    return;
   }
+  el.className = 'ast-srcbar err';
+  el.innerHTML = '<span class="dot"></span><span class="txt">行情接口全部不可用（腾讯与东财均无响应），请检查网络后重试。</span>' +
+    '<button type="button">重新加载</button>';
   const btn = el.querySelector('button');
-  if (btn) btn.addEventListener('click', function () {
-    quoteCooldownUntil = 0; quoteFailStreak = 0; lastDataHash = null;
-    if (kind === 'down') location.reload(); else fetchData();
-  });
+  if (btn) btn.addEventListener('click', function () { location.reload(); });
   el.hidden = false;
 }
 
@@ -3433,29 +3467,29 @@ async function fetchData() {
   const usUrl = 'https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids=' + usAllSecids.join(',') + '&fields=' + fields;
   const cnUrl = 'https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids=' + cnAllSecids.join(',') + '&fields=' + fields;
   try {
-    // 并行获取所有批次
-    const batchPromises = aBatches.map(url => jsonpFetch(url).catch(() => null));
-    const [aResults, usRes, cnRes] = await Promise.all([
-      Promise.all(batchPromises),
-      jsonpFetch(usUrl).catch(() => null),
-      jsonpFetch(cnUrl).catch(() => null)
-    ]);
-    // 合并A股批次结果
-    let aDiff = [];
-    aResults.forEach(res => {
-      if (res && res.data && res.data.diff) aDiff = aDiff.concat(res.data.diff);
-    });
-    const usDiff = (usRes && usRes.data && usRes.data.diff) ? usRes.data.diff : [];
-    const cnDiff = (cnRes && cnRes.data && cnRes.data.diff) ? cnRes.data.diff : [];
-    const allDiff = [...aDiff, ...usDiff, ...cnDiff];
-    let dataSource = allDiff.length ? 'eastmoney' : '';
-    if (allDiff.length === 0) {
-      // 东财全部失败 → 切腾讯源（页面内 AST.fetchQuotes 已带腾讯脚本通道）
-      const tryList = [...allSecids, ...usAllSecids, ...cnAllSecids];
-      const tRows = await fetchTencentFallback(tryList);
-      if (tRows.length) {
-        allDiff.push(...tRows);
-        dataSource = 'tencent';
+    const tryList = [...allSecids, ...usAllSecids, ...cnAllSecids];
+    // L1 腾讯：qt.gtimg.cn 返回 ACAO:*，浏览器可直连（比脚本注入快，也不受 JSONP 影响）
+    let allDiff = await fetchTencentFallback(tryList);
+    let dataSource = allDiff.length ? 'tencent' : '';
+    // L2 东财：官方行情接口已被服务端按 /api/qt/ 路径封禁（见 数据源调研/），
+    //    只在腾讯全空时探一次；哪天恢复就自动接回，并带回真实主力净流入 f62
+    if (!allDiff.length) {
+      const batchPromises = aBatches.map(url => jsonpFetch(url).catch(() => null));
+      const [aResults, usRes, cnRes] = await Promise.all([
+        Promise.all(batchPromises),
+        jsonpFetch(usUrl).catch(() => null),
+        jsonpFetch(cnUrl).catch(() => null)
+      ]);
+      let aDiff = [];
+      aResults.forEach(res => {
+        if (res && res.data && res.data.diff) aDiff = aDiff.concat(res.data.diff);
+      });
+      const usDiff = (usRes && usRes.data && usRes.data.diff) ? usRes.data.diff : [];
+      const cnDiff = (cnRes && cnRes.data && cnRes.data.diff) ? cnRes.data.diff : [];
+      const emDiff = [...aDiff, ...usDiff, ...cnDiff];
+      if (emDiff.length) {
+        allDiff = emDiff;
+        dataSource = 'eastmoney';
       }
     }
     setSourceBar(dataSource || 'down', allDiff.length);
@@ -3927,6 +3961,10 @@ function renderData(diff) {
       return ts.signal === trendFilter;
     });
   }
+  // 板块资金（池内聚合）：与个股评分同源，一次算完
+  window.__lastStockData = stockData;
+  renderCapitalFlow(buildSectorFlow(stockData));
+
   let filteredData = stockData;
   if (currentSector !== 'all') {
     if (currentSector === '__rightside') {
@@ -4481,21 +4519,42 @@ function startAutoRefresh() {
 function stopAutoRefresh() {
   if (rtTimer) { clearInterval(rtTimer); rtTimer = null; }
 }
-// ============ 板块资金流向 ============
-async function fetchCapitalFlow() {
-  try {
-    const url = 'https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=15&po=1&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f2,f3,f62,f184';
-    const resp = await fetch(url);
-    const data = await resp.json();
-    if (data && data.data && data.data.diff) {
-      renderCapitalFlow(data.data.diff);
+// ============ 板块资金流向（池内聚合口径） ============
+// 东财 clist 板块资金接口已被服务端按路径封禁，改为用池内成分股的外盘/内盘实时聚合：
+//   主动净买额 ≈ Σ 成交额 × (外盘 - 内盘) / (外盘 + 内盘)
+function buildSectorFlow(stockData) {
+  const agg = {};
+  (stockData || []).forEach(item => {
+    const d = item.rt, st = item.stock;
+    if (!d || !st || !st.sector) return;
+    const amt = Number(d.f6) || 0;
+    if (!amt) return;
+    const pct = (Number(d.f3) || 0) / 100;
+    const ab = (typeof d.__activeBuy === 'number' && isFinite(d.__activeBuy)) ? d.__activeBuy : null;
+    if (!agg[st.sector]) {
+      agg[st.sector] = { name: st.sector, net: 0, amt: 0, count: 0, est: 0, pcts: [], leader: '', leaderPct: -1e9 };
     }
-  } catch(e) {
-    console.error('板块资金流向获取失败', e);
-    const box = document.getElementById('capitalFlowList');
-    if (box) box.innerHTML = '<div class="ast-empty" style="padding:18px 12px;text-align:center;color:#8b93a7;font-size:12px;line-height:1.7">' +
-      '板块主力资金需东方财富接口，当前网络不可达，已切换腾讯行情。<br>资金流向维度暂不展示，个股评分中的资金面改用换手率与量比。</div>';
-  }
+    const a = agg[st.sector];
+    a.count++;
+    a.amt += amt;
+    a.pcts.push(pct);
+    if (pct > a.leaderPct) { a.leaderPct = pct; a.leader = st.name; }
+    if (ab !== null) { a.net += amt * (2 * ab - 1); a.est++; }
+  });
+  return Object.keys(agg).map(function (k) {
+    const a = agg[k];
+    return {
+      name: a.name, net: a.net, count: a.count, estCount: a.est,
+      pct: a.pcts.length ? a.pcts.reduce(function (s, v) { return s + v; }, 0) / a.pcts.length : 0,
+      leader: a.leader, leaderPct: a.leaderPct
+    };
+  }).filter(function (a) { return a.estCount > 0; })
+    .sort(function (x, y) { return y.net - x.net; });
+}
+
+async function fetchCapitalFlow() {
+  // 数据已随 renderData 一起算好，这里只负责在数据到位前补一次渲染
+  if (window.__lastStockData) renderCapitalFlow(buildSectorFlow(window.__lastStockData));
 }
 
 function renderMobileStockCards(stockData) {
@@ -4610,50 +4669,58 @@ function renderMobileStockCards(stockData) {
 
 function renderCapitalFlow(data) {
   const container = document.getElementById('capitalFlowList');
-  if (!container || !data || data.length === 0) return;
+  if (!container) return;
+  if (!data || data.length === 0) {
+    container.innerHTML = '<div class="ast-empty" style="padding:18px 12px;text-align:center;color:#8b93a7;font-size:12px;line-height:1.7">' +
+      '暂无可聚合的资金数据（需行情含外盘/内盘字段）。</div>';
+    return;
+  }
 
-  // 热力图：取前15个板块，按资金流入流出强度着色
+  // 热力图：取前15个板块，按主动净买入强度着色
   const top = data.slice(0, 15);
-  const maxAbs = Math.max(...top.map(d => Math.abs(d.f62 || 0)), 1);
-  
+  const maxAbs = Math.max(...top.map(d => Math.abs(d.net || 0)), 1);
+
   let html = '<div class="heatmap-grid">';
   top.forEach(item => {
-    const name = item.f14 || '';
-    const inflow = item.f62 || 0;
-    const pct = item.f3 || 0;
-    const intensity = Math.abs(inflow) / maxAbs;  // 0~1
-    
-    // 红色系=流入，绿色系=流出，深浅=强度
+    const name = item.name || '';
+    const net = item.net || 0;
+    const pct = item.pct || 0;
+    const intensity = Math.abs(net) / maxAbs;  // 0~1
+
+    // 红色系=净买入，绿色系=净卖出，深浅=强度
     let bgColor;
-    if (inflow >= 0) {
-      // 红色：浅红到深红
-      const alpha = 0.15 + intensity * 0.75;
-      bgColor = `rgba(255, 77, 79, ${alpha})`;
+    if (net >= 0) {
+      bgColor = `rgba(255, 77, 79, ${0.15 + intensity * 0.75})`;
     } else {
-      // 绿色：浅绿到深绿
-      const alpha = 0.15 + intensity * 0.75;
-      bgColor = `rgba(82, 196, 26, ${alpha})`;
+      bgColor = `rgba(82, 196, 26, ${0.15 + intensity * 0.75})`;
     }
-    
-    const valueStr = Math.abs(inflow) >= 100000000 ?
-      (inflow / 100000000).toFixed(1) + '亿' :
-      (inflow / 10000).toFixed(0) + '万';
-    
-    html += `<div class="heatmap-cell" style="background:${bgColor}" title="${name} 主力净流入${valueStr} 涨跌幅${pct.toFixed(2)}%">
+
+    const valueStr = Math.abs(net) >= 100000000 ?
+      (net / 100000000).toFixed(2) + '亿' :
+      (net / 10000).toFixed(0) + '万';
+
+    const tip = name + ' 主动净买额≈' + (net >= 0 ? '+' : '-') + valueStr +
+      ' 均涨幅' + pct.toFixed(2) + '% 成分' + item.count + '只 领涨' + (item.leader || '') +
+      (item.leaderPct >= 0 ? '+' : '') + Number(item.leaderPct || 0).toFixed(2) + '%';
+
+    html += `<div class="heatmap-cell" style="background:${bgColor}" title="${tip}">
       <div class="hm-name">${name}</div>
-      <div class="hm-value">${isInflowVal(inflow) ? '+' : ''}${valueStr}</div>
+      <div class="hm-value">${net >= 0 ? '+' : ''}${valueStr}</div>
       <div class="hm-pct">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</div>
     </div>`;
   });
   html += '</div>';
-  
-  // 图例
+
+  // 图例 + 口径说明
   html += `<div class="heatmap-legend">
-    <div class="lg-item"><div class="lg-dot" style="background:rgba(255,77,79,0.8)"></div>主力流入</div>
-    <div class="lg-item"><div class="lg-dot" style="background:rgba(82,196,26,0.8)"></div>主力流出</div>
-    <div class="lg-item">颜色深浅=资金强度</div>
+    <div class="lg-item"><div class="lg-dot" style="background:rgba(255,77,79,0.8)"></div>主动净买入</div>
+    <div class="lg-item"><div class="lg-dot" style="background:rgba(82,196,26,0.8)"></div>主动净卖出</div>
+    <div class="lg-item">颜色深浅=强度</div>
+  </div>
+  <div style="font-size:11px;color:#8b93a7;line-height:1.6;margin-top:6px">
+    口径：池内成分股「外盘-内盘」按成交额加权估算，基于 ${data.reduce((s, d) => s + d.count, 0)} 只持仓池股票，非全市场口径。
   </div>`;
-  
+
   container.innerHTML = html;
 }
 
@@ -6882,7 +6949,7 @@ function showStockDetail(secid) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.1 · © 2026 Moses 版权所有<br>
+  v4.8.2 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -7410,8 +7477,11 @@ function showStockDetail(secid) {
                  market: 'HK', tencent: 'hk' + code };
       }
       if (no === '105' || no === '106' || no === '107' || no === '100') {
+        // 腾讯美股代码：SPX→INX、DJIA→DJI（usDJIA 是一支 ETF，不是道指）
+        var usTencent = { SPX: 'INX', INX: 'INX', DJIA: 'DJI', DJI: 'DJI',
+                          NDX: 'NDX', IXIC: 'IXIC', VIX: 'VIX' }[code] || code;
         return { symbol: 'us' + code, code: code, secid: no + '.' + code,
-                 market: 'US', tencent: 'us' + code };
+                 market: 'US', tencent: 'us' + usTencent };
       }
       return null;
     }
@@ -7437,7 +7507,7 @@ function showStockDetail(secid) {
                market: 'HK', tencent: 'hk' + value };
     }
     if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(value)) {
-      var idx = { NDX: '100.NDX', IXIC: '100.NDX', DJI: '100.DJIA', DJIA: '100.DJIA',
+      var idx = { NDX: '100.NDX', IXIC: '100.IXIC', DJI: '100.DJIA', DJIA: '100.DJIA',
                   SPX: '100.SPX', INX: '100.SPX', VIX: '100.VIX' }[value] || ('105.' + value);
       return { symbol: 'us' + value, code: value, secid: idx, market: 'US', tencent: 'us' + value };
     }
@@ -7469,6 +7539,8 @@ function showStockDetail(secid) {
     if (target.market === 'CN') amount *= 10000;
     var price = num(f[3]);
     if (!price) return null;
+    // 外盘/内盘（主动买/主动卖成交量）——东财主力资金口径停用后的资金方向替代指标
+    var outer = num(f[7]), inner = num(f[8]);
     return {
       symbol: target.symbol, code: target.code, name: f[1] || '', secid: target.secid,
       market: target.market, price: price, prev_close: num(f[4]), open: num(f[5]),
@@ -7476,8 +7548,52 @@ function showStockDetail(secid) {
       high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: num(f[46]),
       amplitude: num(f[43]), vol_ratio: num(f[49]), float_mv: num(f[44]) * 1e8,
       total_mv: num(f[45]) * 1e8, time: f[30] || '', timestamp: 0,
+      outer: outer, inner: inner,
+      active_buy: (outer + inner) > 0 ? outer / (outer + inner) : null,
       source: 'tencent', stale: false
     };
+  }
+
+  // 腾讯快照的 GBK 解码与文本解析（qt.gtimg.cn 返回 ACAO:*，可直接 fetch，不必再注入 script）
+  function decodeGbk(buffer) {
+    try { return new TextDecoder('gbk').decode(buffer); }
+    catch (e) { return new TextDecoder('utf-8').decode(buffer); }
+  }
+
+  function parseTencentText(txt) {
+    var out = {};
+    String(txt || '').split(';').forEach(function (chunk) {
+      var m = /v_([A-Za-z0-9_]+)="([^"]*)"/.exec(chunk);
+      if (m) out[m[1]] = m[2];
+    });
+    return out;
+  }
+
+  function fetchQuotesFetch(targets) {
+    var batches = [];
+    for (var i = 0; i < targets.length; i += 60) batches.push(targets.slice(i, i + 60));
+    return Promise.all(batches.map(function (batch) {
+      var url = 'https://qt.gtimg.cn/q=' + batch.map(function (t) { return t.tencent; }).join(',');
+      return global.fetch(url, { cache: 'no-store', credentials: 'omit' })
+        .then(function (resp) {
+          if (!resp.ok) throw new NetworkError('quote http ' + resp.status);
+          return resp.arrayBuffer();
+        })
+        .then(function (buf) {
+          var map = parseTencentText(decodeGbk(buf));
+          var rows = [];
+          batch.forEach(function (t) {
+            var q = map[t.tencent] ? parseTencentQuote(map[t.tencent], t) : null;
+            if (q) rows.push(q);
+          });
+          return rows;
+        })
+        .catch(function () { return []; });
+    })).then(function (lists) {
+      var out = [];
+      lists.forEach(function (rows) { out = out.concat(rows); });
+      return out;
+    });
   }
 
   function fetchQuotes(symbols, options) {
@@ -7491,8 +7607,12 @@ function showStockDetail(secid) {
           { timeout: 5000, retries: 0 }).then(function (d) {
             if (d && Array.isArray(d.quotes) && d.quotes.length) return d.quotes;
             throw new Error('empty quotes');
-          }).catch(function () { return fetchQuotesScript(list); });
+          }).catch(function () { return fetchQuotesFetch(list); });
       }
+      return fetchQuotesFetch(list);
+    }).then(function (rows) {
+      // 直连失败（旧 WebView 不支持 gbk 解码等）再退回 script 注入
+      if (rows && rows.length) return rows;
       return fetchQuotesScript(list);
     });
   }
@@ -7571,13 +7691,22 @@ function showStockDetail(secid) {
   }
 
   function getKlineJsonp(target, days) {
-    var cb = 'ast_kline_' + (++jsonpSeq) + '_' + Date.now();
-    var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?cb=' + cb +
-      '&secid=' + encodeURIComponent(target.secid) +
-      '&klt=101&fqt=1&end=20500101&lmt=' + days +
-      '&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57';
-    return loadScript(url, 'utf-8', cb, 9000).then(function (payload) {
-      return ((payload && payload.data && payload.data.klines) || []);
+    days = days || 80;
+    // 东财 push2his 已停用，改腾讯 fqkline（ACAO:*，跨域可读）；两家的日K字段顺序一致：日期,开,收,高,低,量
+    var api = target.market === 'US' ? 'usfqkline' : (target.market === 'HK' ? 'hkfqkline' : 'fqkline');
+    var url = 'https://web.ifzq.gtimg.cn/appstock/app/' + api + '/get?param=' +
+      target.tencent + ',day,,,' + days + ',qfq';
+    return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
+      if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
+      return resp.json();
+    }).then(function (d) {
+      var node = d && d.data ? d.data[target.tencent] : null;
+      var rows = (node && (node.qfqday || node.day)) || [];
+      return rows.map(function (k) {
+        var p = Array.isArray(k) ? k.slice() : String(k).split(',');
+        while (p.length < 7) p.push(0);
+        return p.slice(0, 7).join(',');
+      });
     }).catch(function () { return []; });
   }
 
@@ -7623,7 +7752,6 @@ function showStockDetail(secid) {
     initUpdateChecks();
   }
 })(window);
-
 </script>
 <!-- AST_COMMON_END -->
 </body>

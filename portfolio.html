@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.1';</script>
+<script>window.APP_VERSION = '4.8.2';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -557,32 +557,28 @@ async function deletePosition(code) {
 
 async function fetchStockName(code) {
     try {
-        const secid = (code.startsWith('6') ? '1.' : '0.') + code;
-        const resp = await fetch(`https://push2delay.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f58`);
-        const data = await resp.json();
-        if (data?.data?.f58) {
+        const rows = await AST.fetchQuotes([code]);
+        const q = rows && rows[0];
+        if (q && q.name) {
             const pos = positions.find(p => p.code === code);
-            if (pos) { pos.name = data.data.f58; saveData(); render(); }
+            if (pos) { pos.name = q.name; saveData(); render(); }
             const trade = trades.find(t => t.code === code);
-            if (trade && trade.name === code) { trade.name = data.data.f58; saveData(); }
+            if (trade && trade.name === code) { trade.name = q.name; saveData(); }
         }
     } catch(e) {}
 }
 
 async function fetchPrices() {
     if (positions.length === 0) return;
-    const codes = positions.map(p => (p.code.startsWith('6') ? '1.' : '0.') + p.code).join(',');
     try {
-        const resp = await fetch(`https://push2delay.eastmoney.com/api/qt/ulist.np/get?secids=${codes}&fields=f2,f3,f12,f14`);
-        const data = await resp.json();
-        if (data?.data?.diff) {
-            data.data.diff.forEach(item => {
-                priceCache[item.f12] = item.f2;
-                const pos = positions.find(p => p.code === item.f12);
-                if (pos && item.f14) { pos.name = item.f14; }
-            });
-            saveData();
-        }
+        const rows = await AST.fetchQuotes(positions.map(p => p.code));
+        (rows || []).forEach(q => {
+            if (!q || !q.code) return;
+            priceCache[q.code] = q.price;
+            const pos = positions.find(p => p.code === q.code);
+            if (pos && q.name) { pos.name = q.name; }
+        });
+        saveData();
     } catch(e) { console.error('行情获取失败', e); }
 }
 
@@ -916,7 +912,7 @@ function appConfirm(title, msg, danger) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.1 · © 2026 Moses 版权所有<br>
+  v4.8.2 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -1444,8 +1440,11 @@ function appConfirm(title, msg, danger) {
                  market: 'HK', tencent: 'hk' + code };
       }
       if (no === '105' || no === '106' || no === '107' || no === '100') {
+        // 腾讯美股代码：SPX→INX、DJIA→DJI（usDJIA 是一支 ETF，不是道指）
+        var usTencent = { SPX: 'INX', INX: 'INX', DJIA: 'DJI', DJI: 'DJI',
+                          NDX: 'NDX', IXIC: 'IXIC', VIX: 'VIX' }[code] || code;
         return { symbol: 'us' + code, code: code, secid: no + '.' + code,
-                 market: 'US', tencent: 'us' + code };
+                 market: 'US', tencent: 'us' + usTencent };
       }
       return null;
     }
@@ -1471,7 +1470,7 @@ function appConfirm(title, msg, danger) {
                market: 'HK', tencent: 'hk' + value };
     }
     if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(value)) {
-      var idx = { NDX: '100.NDX', IXIC: '100.NDX', DJI: '100.DJIA', DJIA: '100.DJIA',
+      var idx = { NDX: '100.NDX', IXIC: '100.IXIC', DJI: '100.DJIA', DJIA: '100.DJIA',
                   SPX: '100.SPX', INX: '100.SPX', VIX: '100.VIX' }[value] || ('105.' + value);
       return { symbol: 'us' + value, code: value, secid: idx, market: 'US', tencent: 'us' + value };
     }
@@ -1503,14 +1502,61 @@ function appConfirm(title, msg, danger) {
     if (target.market === 'CN') amount *= 10000;
     var price = num(f[3]);
     if (!price) return null;
+    // 外盘/内盘（主动买/主动卖成交量）——东财主力资金口径停用后的资金方向替代指标
+    var outer = num(f[7]), inner = num(f[8]);
     return {
       symbol: target.symbol, code: target.code, name: f[1] || '', secid: target.secid,
       market: target.market, price: price, prev_close: num(f[4]), open: num(f[5]),
       volume: num(f[36]), amount: amount, change: num(f[31]), change_pct: num(f[32]),
-      high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: 0,
+      high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: num(f[46]),
+      amplitude: num(f[43]), vol_ratio: num(f[49]), float_mv: num(f[44]) * 1e8,
       total_mv: num(f[45]) * 1e8, time: f[30] || '', timestamp: 0,
+      outer: outer, inner: inner,
+      active_buy: (outer + inner) > 0 ? outer / (outer + inner) : null,
       source: 'tencent', stale: false
     };
+  }
+
+  // 腾讯快照的 GBK 解码与文本解析（qt.gtimg.cn 返回 ACAO:*，可直接 fetch，不必再注入 script）
+  function decodeGbk(buffer) {
+    try { return new TextDecoder('gbk').decode(buffer); }
+    catch (e) { return new TextDecoder('utf-8').decode(buffer); }
+  }
+
+  function parseTencentText(txt) {
+    var out = {};
+    String(txt || '').split(';').forEach(function (chunk) {
+      var m = /v_([A-Za-z0-9_]+)="([^"]*)"/.exec(chunk);
+      if (m) out[m[1]] = m[2];
+    });
+    return out;
+  }
+
+  function fetchQuotesFetch(targets) {
+    var batches = [];
+    for (var i = 0; i < targets.length; i += 60) batches.push(targets.slice(i, i + 60));
+    return Promise.all(batches.map(function (batch) {
+      var url = 'https://qt.gtimg.cn/q=' + batch.map(function (t) { return t.tencent; }).join(',');
+      return global.fetch(url, { cache: 'no-store', credentials: 'omit' })
+        .then(function (resp) {
+          if (!resp.ok) throw new NetworkError('quote http ' + resp.status);
+          return resp.arrayBuffer();
+        })
+        .then(function (buf) {
+          var map = parseTencentText(decodeGbk(buf));
+          var rows = [];
+          batch.forEach(function (t) {
+            var q = map[t.tencent] ? parseTencentQuote(map[t.tencent], t) : null;
+            if (q) rows.push(q);
+          });
+          return rows;
+        })
+        .catch(function () { return []; });
+    })).then(function (lists) {
+      var out = [];
+      lists.forEach(function (rows) { out = out.concat(rows); });
+      return out;
+    });
   }
 
   function fetchQuotes(symbols, options) {
@@ -1524,8 +1570,12 @@ function appConfirm(title, msg, danger) {
           { timeout: 5000, retries: 0 }).then(function (d) {
             if (d && Array.isArray(d.quotes) && d.quotes.length) return d.quotes;
             throw new Error('empty quotes');
-          }).catch(function () { return fetchQuotesScript(list); });
+          }).catch(function () { return fetchQuotesFetch(list); });
       }
+      return fetchQuotesFetch(list);
+    }).then(function (rows) {
+      // 直连失败（旧 WebView 不支持 gbk 解码等）再退回 script 注入
+      if (rows && rows.length) return rows;
       return fetchQuotesScript(list);
     });
   }
@@ -1604,13 +1654,22 @@ function appConfirm(title, msg, danger) {
   }
 
   function getKlineJsonp(target, days) {
-    var cb = 'ast_kline_' + (++jsonpSeq) + '_' + Date.now();
-    var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?cb=' + cb +
-      '&secid=' + encodeURIComponent(target.secid) +
-      '&klt=101&fqt=1&end=20500101&lmt=' + days +
-      '&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57';
-    return loadScript(url, 'utf-8', cb, 9000).then(function (payload) {
-      return ((payload && payload.data && payload.data.klines) || []);
+    days = days || 80;
+    // 东财 push2his 已停用，改腾讯 fqkline（ACAO:*，跨域可读）；两家的日K字段顺序一致：日期,开,收,高,低,量
+    var api = target.market === 'US' ? 'usfqkline' : (target.market === 'HK' ? 'hkfqkline' : 'fqkline');
+    var url = 'https://web.ifzq.gtimg.cn/appstock/app/' + api + '/get?param=' +
+      target.tencent + ',day,,,' + days + ',qfq';
+    return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
+      if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
+      return resp.json();
+    }).then(function (d) {
+      var node = d && d.data ? d.data[target.tencent] : null;
+      var rows = (node && (node.qfqday || node.day)) || [];
+      return rows.map(function (k) {
+        var p = Array.isArray(k) ? k.slice() : String(k).split(',');
+        while (p.length < 7) p.push(0);
+        return p.slice(0, 7).join(',');
+      });
     }).catch(function () { return []; });
   }
 
@@ -1656,7 +1715,6 @@ function appConfirm(title, msg, danger) {
     initUpdateChecks();
   }
 })(window);
-
 </script>
 <!-- AST_COMMON_END -->
 </body>
