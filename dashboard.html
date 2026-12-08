@@ -1,7 +1,7 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.0';</script>
+<script>window.APP_VERSION = '4.8.1';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -246,6 +246,8 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .history-btn.saved { background: #07c160; color: #fff; }
 .compare-btn { background: #faad14; color: #000; margin-left: 8px; }
 .compare-btn:hover { background: #ffc53d; }
+.tool-toggle { display: none; }   /* 仅手机端出现，桌面端所有工具按钮直接平铺 */
+  @media (max-width: 480px) { .section-title > .tool-toggle { display: inline-flex !important; } }
 .compare-bar {
   padding: 6px 12px; margin-bottom: 8px;
   background: rgba(250, 173, 20, 0.1);
@@ -1190,6 +1192,52 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .section-title{ font-size: 15px !important; }
   .trend-stat-item{ font-size: 12px !important; }
 }
+
+/* ===== v4.8.1 移动端修复：板块筛选 chip 被压扁互压 + 工具条挤成多排 ===== */
+@media (max-width: 480px) {
+  /* 1) 板块筛选：禁止 flex 压缩（根因是全局 button{min-width:44px} 让 nowrap 文字溢出盒外），
+        改为单行横滑，标签固定在左侧不随滚动消失 */
+  .sector-filter{
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    align-items: center;
+    gap: 8px !important;
+    padding: 2px 0 6px !important;
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
+  .sector-filter .filter-label{
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--bg);
+    padding: 4px 8px 4px 0;
+    margin-right: 0 !important;
+  }
+  .sector-filter .sector-tag{
+    flex: 0 0 auto !important;      /* 关键：不再被压缩到 44px */
+    min-width: 0 !important;
+    min-height: 34px !important;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px !important;
+  }
+
+  /* 2) 工具条：首屏只留【一键选股｜策略设置｜更多】，其余收进展开行 */
+  .section-title{ flex-wrap: wrap; row-gap: 8px; }
+  .section-title .count-hint{ flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; font-size: 11px; order: 0; }
+  .section-title:not(.tools-open) > .copy-btn:not([data-pri]):not(#compareBtn){ display: none !important; }
+  .section-title > .copy-btn[data-pri="1"]{ display: inline-flex !important; align-items: center; margin-left: 0; }
+  .section-title > .tool-toggle{ margin-left: auto; }
+  .section-title.tools-open > .copy-btn:not(#compareBtn){
+    display: inline-flex !important; align-items: center; margin-left: 0;
+  }
+  .section-title.tools-open > .tool-toggle{ margin-left: auto; }
+}
 </style>
 </head>
 <body>
@@ -1512,7 +1560,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   </div>
   <div class="section-title">全市场选股 <span class="count-hint">龙头池 · 五维共振参考分排序（含实时资金流，不可回测）</span>
     <button class="copy-btn" id="copyBtn" onclick="copyStockList()">复制选股</button>
-    <button class="copy-btn history-btn" onclick="oneClickSelect()" style="background:var(--up);color:#fff;border-color:var(--up)">一键选股</button>
+    <button class="copy-btn history-btn" onclick="oneClickSelect()" data-pri="1" style="background:var(--up);color:#fff;border-color:var(--up)">一键选股</button>
     <button class="copy-btn history-btn" onclick="saveCurrentSelection()">保存选股</button>
     <button class="copy-btn history-btn" onclick="showHistoryPanel()">历史记录</button>
     <button class="copy-btn history-btn" onclick="showBacktest()">策略回测</button>
@@ -1522,10 +1570,11 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     <span class="copy-btn history-btn" id="strategyPerf" style="cursor:default;background:rgba(82,196,26,0.1);border-color:#52c41a;color:#52c41a;font-size:11px" title="当前策略365天回测业绩">回测 <span style="font-weight:700">+20.97%</span> · 胜率50.83%</span>
     <button class="copy-btn history-btn" onclick="showStrategyHelp()" style="background:rgba(139,92,246,0.1);border-color:#8b5cf6;color:#8b5cf6" title="查看策略说明">?</button>
     <button class="copy-btn history-btn" onclick="window.open('strategy-comparison.html','_blank')" style="background:rgba(82,196,26,0.1);border-color:#52c41a;color:#52c41a" title="查看全策略对比">📊对比</button>
-    <button class="copy-btn history-btn" onclick="showStrategyPanel()">策略设置</button>
+    <button class="copy-btn history-btn" onclick="showStrategyPanel()" data-pri="1">策略设置</button>
     <button class="copy-btn history-btn" id="notifyBtn" onclick="toggleNotifications()" title="开启系统通知">🔔 通知</button>
     <button class="copy-btn history-btn" onclick="exportFavorites()" title="导出自选股">导出自选</button>
     <button class="copy-btn history-btn" onclick="importFavorites()" title="导入自选股">导入自选</button>
+    <button class="copy-btn tool-toggle" type="button" data-pri="1" onclick="var p=this.parentNode;p.classList.toggle('tools-open');this.textContent=p.classList.contains('tools-open')?'收起 ▴':'更多 ▾'" aria-label="展开更多工具">更多 ▾</button>
     <button class="copy-btn compare-btn" id="compareBtn" onclick="showComparePanel()" style="display:none">对比 (<span id="compareCount">0</span>)</button>
   </div>
   <div class="compare-bar" id="compareBar" style="display:none">
@@ -3010,7 +3059,9 @@ function calcFiveDimensionScore(stock, rt, cond, klines, indexChange5d) {
     else if (flowRatio >= -0.05) flowScore = 35;  // 明显流出
     else flowScore = 20;                          // 大幅流出
   }
-  capitalScore = volScore * 0.3 + turnScore * 0.3 + flowScore * 0.4;
+  capitalScore = (flowRatio !== null)
+    ? volScore * 0.3 + turnScore * 0.3 + flowScore * 0.4
+    : volScore * 0.5 + turnScore * 0.5;   // 无主力净流入时（腾讯兜底）按可观测的两项重归一，不用 50 分拉低整体
   capitalDetails.volRatio = volRatio.toFixed(2);
   capitalDetails.turnover = turnover.toFixed(2) + '%';
   capitalDetails.mainFlow = mainFlow !== null ? (mainFlow > 0 ? '+' : '') + (mainFlow / 1e8).toFixed(2) + '亿' : '--';
@@ -3313,13 +3364,20 @@ function diffFromTencentQuote(q) {
   const mkt = seg.length > 1 ? Number(seg[0]) : (q.market === 'US' ? 105 : 0);
   const div = priceDivFromMarket(mkt);
   const sc = v => (v === null || v === undefined || !isFinite(v)) ? '-' : Math.round(Number(v) * div);
+  // 东财字段口径：f3/f7/f8/f9/f10/f23 均为「真实值×100」的整数，评分函数一律 /100 还原。
+  // 腾讯快照给的是真实值，必须乘 100 再塞进同一套字段，否则换手率/量比/PE/PB 会被再除一次而失真。
+  const x100 = v => (v === null || v === undefined || !isFinite(v)) ? 0 : Math.round(Number(v) * 100);
   return {
     f12: q.code, f13: mkt, f14: q.name,
     f2: sc(q.price), f3: isFinite(q.change_pct) ? Math.round(q.change_pct * 100) : '-',
     f4: sc(q.change), f5: q.volume || 0, f6: q.amount || 0,
-    f7: 0, f8: isFinite(q.turnover) ? q.turnover : 0, f9: '-', f10: 0,
+    f7: x100(q.amplitude), f8: x100(q.turnover), f10: x100(q.vol_ratio),
+    f9: (isFinite(q.pe) && Number(q.pe) !== 0) ? Math.round(Number(q.pe) * 100) : '-',
     f15: sc(q.high), f16: sc(q.low), f17: sc(q.open), f18: sc(q.prev_close),
-    f20: 0, f21: 0, f23: '-', f37: null, f40: null, f41: null, f42: null, f62: 0,
+    f20: q.total_mv || 0, f21: q.float_mv || 0,
+    f23: (isFinite(q.pb) && Number(q.pb) > 0) ? Math.round(Number(q.pb) * 100) : '-',
+    f37: null, f40: null, f41: null, f42: null,
+    f62: null,   // 腾讯快照无主力净流入，资金面该项按中性（50）处理，不当作 0 流入
     f116: q.total_mv || 0, f117: 0, __src: 'tencent'
   };
 }
@@ -3337,7 +3395,7 @@ function setSourceBar(kind, count) {
   if (kind === 'tencent') {
     el.className = 'ast-srcbar';
     el.innerHTML = '<span class="dot"></span><span class="txt">东方财富接口不可用，已自动切换腾讯行情（' + count +
-      ' 条）；PE / PB / 财务指标暂缺。</span><button type="button">重试东财</button>';
+      ' 条，价格/换手/量比/PE/PB 已按东财口径对齐）；ROE、增速等财务指标与主力净流入暂缺，相关维度按中性计分。</span><button type="button">重试东财</button>';
   } else {
     el.className = 'ast-srcbar err';
     el.innerHTML = '<span class="dot"></span><span class="txt">行情接口全部不可用，请检查网络后重试。</span>' +
@@ -4430,6 +4488,9 @@ async function fetchCapitalFlow() {
     }
   } catch(e) {
     console.error('板块资金流向获取失败', e);
+    const box = document.getElementById('capitalFlowList');
+    if (box) box.innerHTML = '<div class="ast-empty" style="padding:18px 12px;text-align:center;color:#8b93a7;font-size:12px;line-height:1.7">' +
+      '板块主力资金需东方财富接口，当前网络不可达，已切换腾讯行情。<br>资金流向维度暂不展示，个股评分中的资金面改用换手率与量比。</div>';
   }
 }
 
@@ -4454,14 +4515,14 @@ function renderMobileStockCards(stockData) {
   __shown.forEach(s => {
     const d = s.rt;
     const stock = s.stock;
-    const price = Number(d.f2 || 0);
-    const pct = Number(d.f3 || 0);
-    const turnover = Number(d.f8 || 0);
+    const price = fmtPrice(d.f2, d.f13);
+    const pct = Number(d.f3 || 0) / 100;
+    const turnoverPct = Number(d.f8 || 0) / 100;
     const vRatio = Number(d.f10 || 0) / 100;
     const vol = Number(d.f5 || 0);
     
     const changeClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-    const changeStr = (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+    const changeStr = fmtPct(d.f3);
     
     // 五维总分（修复：原用cond.count条件数但阈值按五维分判断的bug）
     let scoreVal = '--', scoreClass = 'low';
@@ -4517,11 +4578,11 @@ function renderMobileStockCards(stockData) {
           <span class="msc-code">${stock.secid.split('.')[1]}</span>
           <span class="msc-score-badge ${scoreClass}">${scoreVal}分</span>
         </div>
-        <div class="msc-sub">换手${turnover.toFixed(1)}% · 量比${vRatio.toFixed(2)}${flowStr}${roeStr}</div>
+        <div class="msc-sub">换手${turnoverPct.toFixed(1)}% · 量比${vRatio.toFixed(2)}${flowStr}${roeStr}</div>
         ${tags ? `<div class="msc-tags">${tags}</div>` : ''}
       </div>
       <div class="msc-right">
-        <div class="msc-price">${price.toFixed(2)}</div>
+        <div class="msc-price">${price}</div>
         <div class="msc-change ${changeClass}">${changeStr}</div>
       </div>
     </div>`;
@@ -6031,8 +6092,8 @@ function exportCSV(format) {
     if (lastRealtime) {
       const rt = lastRealtime.find(d => (d.f13 + '.' + d.f12) === secid);
       if (rt) {
-        turnover = rt.f8 ? rt.f8.toFixed(2) + '%' : '';
-        volRatio = rt.f10 ? rt.f10.toFixed(2) : '';
+        turnover = rt.f8 ? (Number(rt.f8) / 100).toFixed(2) + '%' : '';
+        volRatio = rt.f10 ? (Number(rt.f10) / 100).toFixed(2) : '';
       }
     }
     exportData.push({code, name, sector, price, pct, chg, score, cond, vol, amt, turnover, volRatio});
@@ -6817,7 +6878,7 @@ function showStockDetail(secid) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.0 · © 2026 Moses 版权所有<br>
+  v4.8.1 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -7408,7 +7469,8 @@ function showStockDetail(secid) {
       symbol: target.symbol, code: target.code, name: f[1] || '', secid: target.secid,
       market: target.market, price: price, prev_close: num(f[4]), open: num(f[5]),
       volume: num(f[36]), amount: amount, change: num(f[31]), change_pct: num(f[32]),
-      high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: 0,
+      high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: num(f[46]),
+      amplitude: num(f[43]), vol_ratio: num(f[49]), float_mv: num(f[44]) * 1e8,
       total_mv: num(f[45]) * 1e8, time: f[30] || '', timestamp: 0,
       source: 'tencent', stale: false
     };

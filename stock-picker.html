@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.0';</script>
+<script>window.APP_VERSION = '4.8.1';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -693,25 +693,35 @@ function initSectors() {
     const label = document.createElement('label');
     label.className = 'checkbox-item';
     label.innerHTML = `<input type="checkbox" value="${sector}">${sector}`;
-    label.onclick = function(e) {
-      e.preventDefault();
-      this.classList.toggle('active');
-      const input = this.querySelector('input');
-      input.checked = !input.checked;
-      // 全部选项处理
-      if (this.querySelector('input').value === 'all') {
-        document.querySelectorAll('#sectorGroup .checkbox-item').forEach(item => {
-          if (item.querySelector('input').value !== 'all') {
-            item.classList.remove('active');
-            item.querySelector('input').checked = false;
-          }
-        });
-      } else {
-        document.querySelector('#sectorGroup .checkbox-item input[value=all]').checked = false;
-        document.querySelector('#sectorGroup .checkbox-item').classList.remove('active');
-      }
-    };
     group.appendChild(label);
+  });
+  bindSectorGroup();
+}
+
+// 板块勾选：统一走事件委托 —— 之前给"全部"之外的标签逐个挂 onclick，切市场重建列表时
+// "全部"拿不到处理器，导致"全部"点不动、和具体板块同时高亮（用户看到的"冲突"）
+function bindSectorGroup() {
+  const group = document.getElementById('sectorGroup');
+  if (!group || group.__sectorBound) return;
+  group.__sectorBound = true;
+  group.addEventListener('click', function (e) {
+    const label = e.target.closest ? e.target.closest('.checkbox-item') : null;
+    if (!label || !group.contains(label)) return;
+    e.preventDefault();
+    const items = Array.prototype.slice.call(group.querySelectorAll('.checkbox-item'));
+    const valOf = l => { const i = l.querySelector('input'); return i ? i.value : ''; };
+    const allLabel = items.filter(l => valOf(l) === 'all')[0];
+    const setOne = (l, on) => { l.classList.toggle('active', on); const i = l.querySelector('input'); if (i) i.checked = on; };
+    if (valOf(label) === 'all') {
+      items.forEach(l => setOne(l, l === label));
+    } else {
+      setOne(label, !label.classList.contains('active'));
+      if (allLabel) setOne(allLabel, false);
+      if (!items.some(l => l.classList.contains('active'))) {
+        if (allLabel) setOne(allLabel, true);
+      }
+    }
+    if (typeof runScreening === 'function') runScreening();
   });
 }
 
@@ -753,7 +763,7 @@ async function loadData(force) {
     f12: q.code, f13: q.market, f14: q.name,
     f2: q.price * 100, f3: q.change_pct * 100, f9: q.pe * 100,
     f23: q.pb * 100, f8: q.turnover * 100, f6: q.amount,
-    f10: q.turnover > 0 ? 100 : 0,
+    f10: q.vol_ratio ? q.vol_ratio * 100 : (q.turnover > 0 ? 100 : 0),
     f15: q.high * 100, f16: q.low * 100, f17: q.open * 100, f18: q.prev_close * 100,
     pe: q.pe, turnover: q.turnover, amount: q.amount, volume: q.volume,
     market: q.market, symbol: q.symbol, quoteTime: q.time
@@ -1010,8 +1020,12 @@ function resetFilters() {
     item.classList.remove('active');
     item.querySelector('input').checked = false;
   });
-  document.querySelector('#sectorGroup .checkbox-item').classList.add('active');
-  document.querySelector('#sectorGroup input').checked = true;
+  const allItem = document.querySelector('#sectorGroup input[value="all"]');
+  if (allItem) {
+    allItem.checked = true;
+    const lb = allItem.closest('.checkbox-item');
+    if (lb) lb.classList.add('active');
+  }
   document.querySelectorAll('#techGroup .checkbox-item').forEach(item => {
     item.classList.remove('active');
     item.querySelector('input').checked = false;
@@ -1300,7 +1314,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.0 · © 2026 Moses 版权所有<br>
+  v4.8.1 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
