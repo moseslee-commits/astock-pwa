@@ -11,6 +11,7 @@
 - 新增：共享 UI 层 `ast-ui.css` / `ast-ui.js`——设计 token、6 页统一导航、数据源条、空态、安装引导卡
 - 优化：数字统一 `tabular-nums` 去掉等宽字体斜杠零；4 枚指数徽章单行紧凑；大盘环境 4 列左对齐；更新提示与两个开关合并一行；320/390 全页零横向溢出
 - 新增：Service Worker 缓存版本 v480，预缓存 `index.html / ast-ui.* / review.html`
+- 安卓包：重打 `astock_v4.8.0.apk`（versionCode 480，沿用同一签名可直接覆盖升级）；包内 13 个页面相对链接全部可解析，股票池与 K 线快照内联，`file://` 下（fetch 不可用）看板趋势与复盘页仍能出数
 
 ## v4.7.9 — 2026-11-29
 - 新增：Web 与 APK 更新通道分离——Web 只读 `version-web.js`，只提示打开新版网页；APK 读 `version.js`，才提供 APK 下载

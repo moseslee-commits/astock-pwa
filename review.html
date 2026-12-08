@@ -501,8 +501,10 @@ body{
     $('rvDate').textContent = todayStr() + ' · ' + sessionLabel();
     try {
       if (!POOL.length) {
-        var resp = await fetch('./stock_pool.json', { cache: 'no-cache' });
-        var raw = await resp.json();
+        // 离线（APK file://）下 fetch 不可用，优先读打包时内联的股票池
+        var raw = (typeof window !== 'undefined' && Array.isArray(window.ASTOCK_POOL))
+          ? window.ASTOCK_POOL
+          : await (await fetch('./stock_pool.json', { cache: 'no-cache' })).json();
         POOL = (Array.isArray(raw) ? raw : []).map(function (p) {
           return { key: keyOfSecid(p.secid), code: p.code, name: p.name, sector: p.sector };
         });

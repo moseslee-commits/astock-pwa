@@ -2545,9 +2545,11 @@ function updateKlineTag() {
 async function loadKlineSnapshot() {
   // L0 构建期快照：同源 1 个请求，替代 85 次跨域
   try {
-    const resp = await fetch('data/klines.json', { cache: 'no-cache' });
-    if (!resp.ok) return 0;
-    const j = await resp.json();
+    // APK 离线场景（file://）下 fetch 不支持 file 协议，优先用打包时内联的快照
+    const j = (typeof window !== 'undefined' && window.ASTOCK_KLINES)
+      ? window.ASTOCK_KLINES
+      : await (await fetch('data/klines.json', { cache: 'no-cache' })).json();
+    if (!j) return 0;
     const items = j.items || {};
     let n = 0;
     Object.keys(items).forEach(function (secid) {
