@@ -1103,6 +1103,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 /* ===== /MOBILE APP UI v3.1 ===== */
 /* ===== /MOBILE APP UI v3 ===== */
+/* v4.8.1：桌面宽度隐藏移动端底部 Tab（桌面壳已有左侧主导航，避免重复导航压在内容上） */
+@media (min-width: 1025px) {
+  .mobile-bottom-nav { display: none !important; }
+}
 </style>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0e1217">

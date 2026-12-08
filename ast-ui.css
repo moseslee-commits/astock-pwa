@@ -181,6 +181,10 @@ body{ font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
   .wrap,.container,.main{ max-width:880px; }
   .mobile-bottom-nav,.bottom-nav{ max-width:880px; }
 }
+/* v4.8.1：桌面宽度不再显示移动端底部 Tab（桌面壳已有左侧主导航，避免重复导航压在内容上） */
+@media (min-width:1025px){
+  .mobile-bottom-nav,.bottom-nav{ display:none !important; }
+}
 
 @media (prefers-reduced-motion:reduce){
   *{ animation-duration:.01ms!important; transition-duration:.01ms!important; }
