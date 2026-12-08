@@ -56,6 +56,13 @@
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     },
     {
+      "name": "每日复盘",
+      "short_name": "复盘",
+      "description": "盘后数据复盘",
+      "url": "./review.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "持仓管理",
       "short_name": "持仓",
       "description": "管理持仓和盈亏",

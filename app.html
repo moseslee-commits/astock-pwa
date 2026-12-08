@@ -412,6 +412,9 @@
         <span class="nav-icon">🔍</span>智能选股
         <span class="nav-badge">81</span>
       </a>
+      <a class="nav-item" data-page="ai" href="ai-picker.html" onclick="switchPage('ai', this); return false;">
+        <span class="nav-icon">🤖</span>AI 研判
+      </a>
       <a class="nav-item" data-page="backtest" href="strategy-comparison.html" onclick="switchPage('backtest', this); return false;">
         <span class="nav-icon">📈</span>策略回测
       </a>
@@ -481,6 +484,15 @@
         <div style="margin-top:12px;font-size:13px;color:var(--text-sec)">正在加载...</div>
       </div>
       <iframe class="content-frame" id="frame-screener" src="stock-picker.html" onload="onFrameLoad('screener')"></iframe>
+    </div>
+
+    <!-- AI 研判 -->
+    <div class="page" id="page-ai">
+      <div class="frame-loading" id="loading-ai">
+        <div class="splash-loader"></div>
+        <div style="margin-top:12px;font-size:13px;color:var(--text-sec)">正在加载 AI 研判...</div>
+      </div>
+      <iframe class="content-frame" id="frame-ai" src="ai-picker.html" onload="onFrameLoad('ai')"></iframe>
     </div>
 
     <!-- 策略回测 -->
@@ -890,7 +902,7 @@ document.addEventListener('DOMContentLoaded', function() {
   'use strict';
 
   var PAGES = ['dashboard.html', 'stock-picker.html', 'portfolio.html',
-    'price-alert.html', 'history.html', 'mobile.html', 'quote.html',
+    'price-alert.html', 'history.html', 'mobile.html', 'quote.html', 'ai-picker.html',
     'strategy-comparison.html', 'parameter-sensitivity.html', 'app.html'];
 
   function NetworkError(message) {

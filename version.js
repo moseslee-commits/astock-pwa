@@ -4,12 +4,12 @@
   var isApp = /AStockApp\//i.test(ua) || (typeof window !== 'undefined' && window.ASTOCK_APP === true);
   var base = 'https://moseslee-commits.github.io/astock-pwa/';
   window.ASTOCK_RELEASE = {
-    "version": "4.7.9",
-    "code": 479,
-    "apk": isApp ? base + "astock_v4.7.9.apk" : "",
-    "page": isApp ? base + "astock_v4.7.9.apk" : base + "mobile.html",
-    "notes": "安卓版 4.7.9：Web/APK 更新通道分离；同版本不再弹出更新；版本判断改用 APP_VERSION，避免误弹。",
-    "date": "2026-11-29",
+    "version": "4.8.0",
+    "code": 480,
+    "apk": isApp ? base + "astock_v4.8.0.apk" : "",
+    "page": isApp ? base + "astock_v4.8.0.apk" : base + "mobile.html",
+    "notes": "安卓版 4.8.0：手机端改版——行情并入选股、新增复盘页、行情源三级回退、根路径直达、统一设计系统。",
+    "date": "2026-12-08",
     "channel": "apk"
   };
 })();

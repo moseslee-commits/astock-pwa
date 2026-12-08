@@ -1,10 +1,10 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.7.9';</script>
+<script>window.APP_VERSION = '4.8.0';</script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>A股智能选股系统 · 实时看板</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -27,7 +27,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .header h1 { font-size: 20px; font-weight: 700; }
 .header h1 .sub { font-size: 13px; color: var(--text-sec); font-weight: 400; margin-left: 8px; }
 .header h1 .badge { display: inline-block; background: #f59e0b; color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 999px; vertical-align: middle; margin-left: 8px; font-weight: 500; }
-.header .params-bar { font-size: 11px; color: var(--text-sec); margin-top: 6px; font-family: "Consolas", monospace; }
+.header .params-bar { font-size: 11px; color: var(--text-sec); margin-top: 6px; font-family:inherit;font-variant-numeric:tabular-nums; }
 .header .params-bar span { margin-right: 12px; }
 .header-right { display: flex; align-items: center; gap: 16px; }
 .market-status { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-sec); }
@@ -72,7 +72,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
   display: flex; align-items: center; gap: 4px;
   padding: 4px 10px; border-radius: 6px;
   background: rgba(255,255,255,0.05);
-  font-size: 12px; font-family: Consolas, monospace;
+  font-size: 12px; font-family:inherit;font-variant-numeric:tabular-nums;
   color: var(--text-sec);
 }
 .countdown-timer.warning {
@@ -178,8 +178,8 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .msc-score-badge.low { background: var(--card); color: var(--text-sec); }
 .msc-sub { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
 .msc-right { text-align: right; flex-shrink: 0; margin-left: 12px; }
-.msc-price { font-size: 18px; font-weight: 700; font-family: Consolas, monospace; line-height: 1.2; }
-.msc-change { font-size: 12px; font-weight: 600; font-family: Consolas, monospace; }
+.msc-price { font-size: 18px; font-weight: 700; font-family:inherit;font-variant-numeric:tabular-nums; line-height: 1.2; }
+.msc-change { font-size: 12px; font-weight: 600; font-family:inherit;font-variant-numeric:tabular-nums; }
 .msc-change.up { color: #ff4d4f; }
 .msc-change.down { color: #00b578; }
 .msc-change.flat { color: var(--text-sec); }
@@ -338,7 +338,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 }
 .sector-rank-item:hover { background: rgba(99,102,241,0.15); }
 .sector-rank-name { font-weight: 600; }
-.sector-rank-pct { font-family: Consolas, monospace; font-weight: 700; }
+.sector-rank-pct { font-family:inherit;font-variant-numeric:tabular-nums; font-weight: 700; }
 .sector-rank-pct.up { color: #ff4d4f; }
 .sector-rank-pct.down { color: #52c41a; }
 .sector-rank-pct.flat { color: #8b95a7; }
@@ -347,7 +347,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .capital-flow-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(42,49,66,0.5); }
 .capital-flow-item:last-child { border-bottom: none; }
 .capital-flow-name { font-weight: 600; font-size: 13px; }
-.capital-flow-value { font-family: Consolas, monospace; font-weight: 700; font-size: 13px; }
+.capital-flow-value { font-family:inherit;font-variant-numeric:tabular-nums; font-weight: 700; font-size: 13px; }
 .capital-flow-value.inflow { color: #ff4d4f; }
 .capital-flow-value.outflow { color: #52c41a; }
 .capital-flow-pct { font-size: 11px; color: var(--text-sec); margin-left: 8px; }
@@ -390,7 +390,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
   font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0,0,0,0.5);
-  font-family: Consolas, monospace;
+  font-family:inherit;font-variant-numeric:tabular-nums;
 }
 .heatmap-cell .hm-pct {
   font-size: 10px;
@@ -442,7 +442,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .table-scroll { max-height: 720px; overflow-y: auto; border-radius: 10px; border: 1px solid var(--border); }
 .table-scroll .stock-table { border-radius: 0; border: none; }
 .table-scroll .stock-table thead { position: sticky; top: 0; z-index: 1; }
-.stock-table .code { color: var(--text-sec); font-family: "Consolas", monospace; font-size: 12px; }
+.stock-table .code { color: var(--text-sec); font-family:inherit;font-variant-numeric:tabular-nums; font-size: 12px; }
 .stock-table .name { font-weight: 600; }
 .stock-reasons { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px; }
 .reason-tag { display: inline-block; padding: 1px 5px; font-size: 10px; border-radius: 3px; font-weight: 500; }
@@ -466,7 +466,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .risk-tag.risk-ob { background: rgba(82, 196, 26, 0.15); color: #52c41a; }
 .stock-table .sector { font-size: 11px; color: var(--text-sec); background: rgba(99, 102, 241, 0.1); padding: 2px 6px; border-radius: 4px; }
 
-.cond-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: help; font-family: "Consolas", monospace; }
+.cond-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; cursor: help; font-family:inherit;font-variant-numeric:tabular-nums; }
 .cond-high { background: rgba(255, 77, 79, 0.15); border: 1px solid rgba(255, 77, 79, 0.5); color: var(--up); }
 .cond-mid { background: rgba(255, 165, 0, 0.12); border: 1px solid rgba(255, 165, 0, 0.4); color: #ffa500; }
 .cond-low { background: rgba(139, 149, 167, 0.08); border: 1px solid rgba(139, 149, 167, 0.3); color: var(--text-sec); }
@@ -495,15 +495,15 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .anomaly-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .anomaly-head .stock-info { display: flex; align-items: center; gap: 8px; }
 .anomaly-head .stock-info .name { font-weight: 700; font-size: 15px; }
-.anomaly-head .stock-info .code { color: var(--text-sec); font-family: "Consolas", monospace; font-size: 12px; }
-.anomaly-head .stock-info .price { font-family: "Consolas", monospace; font-weight: 700; margin-left: 4px; }
+.anomaly-head .stock-info .code { color: var(--text-sec); font-family:inherit;font-variant-numeric:tabular-nums; font-size: 12px; }
+.anomaly-head .stock-info .price { font-family:inherit;font-variant-numeric:tabular-nums; font-weight: 700; margin-left: 4px; }
 .anomaly-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
 .anomaly-tag.up { background: rgba(255, 77, 79, 0.15); color: var(--up); border: 1px solid rgba(255, 77, 79, 0.3); }
 .anomaly-tag.down { background: rgba(82, 196, 26, 0.12); color: var(--down); border: 1px solid rgba(82, 196, 26, 0.3); }
 .anomaly-tag.vol-surge { background: rgba(99, 102, 241, 0.15); color: var(--accent); border: 1px solid rgba(99, 102, 241, 0.3); }
 .anomaly-tag.vol-shrink { background: rgba(139, 149, 167, 0.12); color: var(--text-sec); border: 1px solid rgba(139, 149, 167, 0.3); }
 .anomaly-metrics { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; color: var(--text-sec); }
-.anomaly-metrics span strong { color: var(--text); font-family: "Consolas", monospace; }
+.anomaly-metrics span strong { color: var(--text); font-family:inherit;font-variant-numeric:tabular-nums; }
 .anomaly-cause { font-size: 13px; line-height: 1.7; color: var(--text); }
 .anomaly-cause .cause-label { font-weight: 700; color: var(--accent); margin-right: 4px; }
 .anomaly-cause .cause-item { margin-bottom: 4px; }
@@ -727,7 +727,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
   font-size: 11px; color: var(--text-sec);
   margin-top: 10px; word-break: break-all;
   padding: 8px; background: rgba(255,255,255,0.05);
-  border-radius: 6px; font-family: Consolas, monospace;
+  border-radius: 6px; font-family:inherit;font-variant-numeric:tabular-nums;
 }
 .wechat-replace-hint {
   font-size: 10px; color: var(--text-sec); opacity: 0.6;
@@ -769,8 +769,8 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 }
 .modal-header .stock-info { display: flex; align-items: center; gap: 12px; }
 .modal-header .stock-name { font-size: 18px; font-weight: 700; }
-.modal-header .stock-code { color: var(--text-sec); font-family: Consolas, monospace; font-size: 13px; }
-.modal-header .stock-price { font-size: 22px; font-weight: 700; font-family: Consolas, monospace; }
+.modal-header .stock-code { color: var(--text-sec); font-family:inherit;font-variant-numeric:tabular-nums; font-size: 13px; }
+.modal-header .stock-price { font-size: 22px; font-weight: 700; font-family:inherit;font-variant-numeric:tabular-nums; }
 .modal-header .stock-change { font-size: 14px; font-weight: 600; }
 .modal-close {
   background: none; border: none; color: var(--text-sec);
@@ -806,7 +806,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
 .score-detail-value {
   font-size: 20px;
   font-weight: 700;
-  font-family: Consolas, monospace;
+  font-family:inherit;font-variant-numeric:tabular-nums;
 }
 .score-detail-sub {
   font-size: 10px;
@@ -956,7 +956,7 @@ body { background: var(--bg); color: var(--text); font-family: "Microsoft YaHei"
   font-size: 12px; color: var(--text-sec);
   margin-bottom: 8px;
 }
-.chart-info span strong { color: var(--text); font-family: Consolas, monospace; }
+.chart-info span strong { color: var(--text); font-family:inherit;font-variant-numeric:tabular-nums; }
 .chart-loading {
   text-align: center; padding: 60px 0;
   color: var(--text-sec); font-size: 13px;
@@ -1142,6 +1142,55 @@ html, body { max-width: 100%; overflow-x: hidden; }
 
 </style>
 <!-- AST_STYLE_END -->
+<link rel="stylesheet" href="./ast-ui.css">
+<script src="./ast-ui.js" defer></script>
+<style id="v480-dash">
+/* ===== v4.8.0 看板首屏重构 ===== */
+@media (max-width: 900px){
+  /* 指数：2×2 大卡 → 单行 4 枚紧凑徽章 */
+  .index-cards{ grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; margin-bottom: 10px !important; }
+  .index-card{ padding: 8px 4px !important; text-align: center !important; border-radius: 10px !important; }
+  .index-card .name{ font-size: 11px !important; line-height: 1.3; margin-bottom: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ast-text2); }
+  .index-card .price{ font-size: 15px !important; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .index-card .change{ font-size: 10.5px !important; display: flex; justify-content: center;
+    gap: 4px; white-space: nowrap; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  /* 单行 4 枚徽章宽度有限：只留涨跌幅，绝对值隐藏（点进详情页看） */
+  .index-card .change span:nth-child(2){ display: none !important; }
+
+  /* 大盘环境：标签/数值错位 → 4 列网格，左对齐 */
+  .market-env-panel{ padding: 12px 12px 10px !important; }
+  .env-title{ font-size: 13px !important; margin-bottom: 8px !important; }
+  .env-items{ grid-template-columns: repeat(4, 1fr) !important; gap: 10px 8px !important; }
+  .env-item{ text-align: left !important; padding: 0 !important; }
+  .env-label{ font-size: 11px !important; line-height: 1.4; margin-bottom: 3px !important;
+    color: var(--ast-text3); text-align: left !important; }
+  .env-value{ font-size: 14px !important; line-height: 1.3; text-align: left !important; justify-content: flex-start !important; }
+  .temp-bar{ height: 4px !important; margin-top: 4px !important; border-radius: 3px; }
+
+  /* 顶栏：标题不再被浮动按钮压住 */
+  .header{ padding: 12px 14px 10px !important; align-items: flex-start !important; }
+  .header h1{ font-size: 17px !important; line-height: 1.35 !important; }
+  .header h1 .sub{ font-size: 11px !important; }
+  .header .params-bar{ display: none !important; }
+  .header-right{ gap: 8px !important; }
+  .update-time{ font-size: 12px !important; }
+  .refresh-toggle span{ font-size: 12px !important; }
+  /* 更新提示 + 两个开关合成一行，省一屏空间 */
+  .quick-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px !important; }
+  .quick-row .update-time{ flex: 1 1 100%; margin: 0 0 2px !important; }
+  .quick-row .refresh-toggle{ margin: 0 !important; }
+
+  /* 正文可读性：11px → 12px */
+  .stock-table{ font-size: 12px !important; }
+  .stock-table td{ font-size: 12px !important; padding: 9px 10px !important; }
+  .stock-table .code{ font-size: 11px !important; }
+  .sector-tag, .quick-filter-tag{ font-size: 12px !important; min-height: 34px !important; }
+  .search-box input{ font-size: 14px !important; }
+  .section-title{ font-size: 15px !important; }
+  .trend-stat-item{ font-size: 12px !important; }
+}
+</style>
 </head>
 <body>
 <div class="swipe-hint" id="swipeHint">← 左滑删除自选 | 右滑查看详情 →</div>
@@ -1153,12 +1202,12 @@ html, body { max-width: 100%; overflow-x: hidden; }
 <div class="mobile-back-btn" onclick="history.back()" style="display:none">←</div>
 <!-- 移动端底部导航 -->
 <div class="mobile-bottom-nav">
-  <a class="mobile-nav-item active" href="./dashboard.html"><span class="icon">📊</span>看板</a>
-  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon">🎯</span>选股</a>
-  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span>行情</a>
-  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span>持仓</a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span>预警</a>
-  <a class="mobile-nav-item" href="./mobile.html"><span class="icon">👤</span>我的</a>
+  <a class="mobile-nav-item active" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
 </div>
 <script>
 // 手势操作功能
@@ -1306,7 +1355,8 @@ document.addEventListener('touchend', function(e) {
 
 // 移动端检测：显示返回按钮和底部导航
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  document.querySelector('.mobile-back-btn').style.display = 'flex';
+  var __bb = document.querySelector('.mobile-back-btn');
+  if (__bb) __bb.style.display = 'none';   // v4.8.0 看板是根页面，去掉无效返回键
   document.querySelector('.mobile-bottom-nav').style.display = 'flex';
 }
 </script>
@@ -1337,19 +1387,22 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
     <div class="search-box">
       <input type="text" id="stockSearch" placeholder="搜索代码/名称..." autocomplete="off">
     </div>
-    <div class="update-time" id="updateTime">--:--:--</div>
-    <label class="refresh-toggle">
-      <input type="checkbox" id="autoRefresh" checked>
-      <span>自动刷新</span>
-    </label>
-    <label class="refresh-toggle" title="新股票满足买入条件时播放提示音">
-      <input type="checkbox" id="soundAlert" checked>
-      <span>声音提醒</span>
-    </label>
+    <div class="quick-row">
+      <div class="update-time" id="updateTime">--:--:--</div>
+      <label class="refresh-toggle">
+        <input type="checkbox" id="autoRefresh" checked>
+        <span>自动刷新</span>
+      </label>
+      <label class="refresh-toggle" title="新股票满足买入条件时播放提示音">
+        <input type="checkbox" id="soundAlert" checked>
+        <span>声音提醒</span>
+      </label>
+    </div>
   </div>
 </div>
 
 <div class="container">
+  <div id="srcBar" class="ast-srcbar" hidden></div>
   <div class="section-title">A股大盘指数</div>
   <div class="index-cards" id="indexCards">
     <div class="index-card" role="link" tabindex="0" onclick="location.href='./quote.html?symbol=1.000001'" onkeydown="if(event.key==='Enter')location.href='./quote.html?symbol=1.000001'"><div class="name">上证指数</div><div class="price flat">--</div><div class="change"><span class="flat">--</span></div></div>
@@ -3246,6 +3299,56 @@ function checkConditionsUS(stock, rt) {
   return { count, conditions };
 }
 
+
+// ===== v4.8.0 行情源多级回退：东财 JSONP 不可用时切腾讯 =====
+function priceDivFromMarket(market) {
+  const m = Number(market);
+  return (m >= 105 && m <= 107) ? 1000 : 100;   // 美股 3 位小数，其余 2 位
+}
+function diffFromTencentQuote(q) {
+  if (!q || !isFinite(q.price) || q.price <= 0) return null;
+  const seg = String(q.secid || '').split('.');
+  const mkt = seg.length > 1 ? Number(seg[0]) : (q.market === 'US' ? 105 : 0);
+  const div = priceDivFromMarket(mkt);
+  const sc = v => (v === null || v === undefined || !isFinite(v)) ? '-' : Math.round(Number(v) * div);
+  return {
+    f12: q.code, f13: mkt, f14: q.name,
+    f2: sc(q.price), f3: isFinite(q.change_pct) ? Math.round(q.change_pct * 100) : '-',
+    f4: sc(q.change), f5: q.volume || 0, f6: q.amount || 0,
+    f7: 0, f8: isFinite(q.turnover) ? q.turnover : 0, f9: '-', f10: 0,
+    f15: sc(q.high), f16: sc(q.low), f17: sc(q.open), f18: sc(q.prev_close),
+    f20: 0, f21: 0, f23: '-', f37: null, f40: null, f41: null, f42: null, f62: 0,
+    f116: q.total_mv || 0, f117: 0, __src: 'tencent'
+  };
+}
+async function fetchTencentFallback(secids) {
+  if (!window.AST || typeof window.AST.fetchQuotes !== 'function') return [];
+  try {
+    const quotes = await window.AST.fetchQuotes(secids);
+    return (quotes || []).map(diffFromTencentQuote).filter(Boolean);
+  } catch (e) { return []; }
+}
+function setSourceBar(kind, count) {
+  const el = document.getElementById('srcBar');
+  if (!el) return;
+  if (kind === 'eastmoney') { el.hidden = true; return; }
+  if (kind === 'tencent') {
+    el.className = 'ast-srcbar';
+    el.innerHTML = '<span class="dot"></span><span class="txt">东方财富接口不可用，已自动切换腾讯行情（' + count +
+      ' 条）；PE / PB / 财务指标暂缺。</span><button type="button">重试东财</button>';
+  } else {
+    el.className = 'ast-srcbar err';
+    el.innerHTML = '<span class="dot"></span><span class="txt">行情接口全部不可用，请检查网络后重试。</span>' +
+      '<button type="button">重新加载</button>';
+  }
+  const btn = el.querySelector('button');
+  if (btn) btn.addEventListener('click', function () {
+    quoteCooldownUntil = 0; quoteFailStreak = 0; lastDataHash = null;
+    if (kind === 'down') location.reload(); else fetchData();
+  });
+  el.hidden = false;
+}
+
 let quoteInFlight = false;
 let quoteFailStreak = 0;
 let quoteCooldownUntil = 0;
@@ -3281,6 +3384,17 @@ async function fetchData() {
     const usDiff = (usRes && usRes.data && usRes.data.diff) ? usRes.data.diff : [];
     const cnDiff = (cnRes && cnRes.data && cnRes.data.diff) ? cnRes.data.diff : [];
     const allDiff = [...aDiff, ...usDiff, ...cnDiff];
+    let dataSource = allDiff.length ? 'eastmoney' : '';
+    if (allDiff.length === 0) {
+      // 东财全部失败 → 切腾讯源（页面内 AST.fetchQuotes 已带腾讯脚本通道）
+      const tryList = [...allSecids, ...usAllSecids, ...cnAllSecids];
+      const tRows = await fetchTencentFallback(tryList);
+      if (tRows.length) {
+        allDiff.push(...tRows);
+        dataSource = 'tencent';
+      }
+    }
+    setSourceBar(dataSource || 'down', allDiff.length);
     if (allDiff.length === 0) {
       quoteFailStreak++;
       if (quoteFailStreak >= 3) {
@@ -3775,7 +3889,7 @@ function renderData(diff) {
   if (goldenEl) {
     document.getElementById('trendGolden').textContent = trendCounts.golden_cross;
     document.getElementById('trendBullish').textContent = trendCounts.bullish;
-    document.getElementById('trendNone').textContent = trendCounts.none;
+    document.getElementById('trendNone').textContent = watchlist.length;
     document.getElementById('trendBearish').textContent = trendCounts.bearish;
     document.getElementById('trendDeath').textContent = trendCounts.death_cross;
   }
@@ -4560,7 +4674,7 @@ function updateMarketEnv(dataMap) {
     totalChg += pct;
   });
   const total = adv + dec + flat;
-  const avgChg = total > 0 ? (totalChg / total * 100) : 0;
+  const avgChg = total > 0 ? (totalChg / total) : 0;
   let sentiment = '--', sentClass = '';
   if (avgChg > 1.5) { sentiment = '亢奋'; sentClass = 'up'; }
   else if (avgChg > 0.5) { sentiment = '偏暖'; sentClass = 'up'; }
@@ -4574,9 +4688,8 @@ function updateMarketEnv(dataMap) {
   const adEl = document.getElementById('envAdvDec');
   if (adEl) {
     const width = total > 0 ? (adv / total * 100).toFixed(0) : 0;
-    adEl.innerHTML = adv + '↑ / ' + dec + '↓' + 
-      '<span style="font-size:11px;color:var(--text-sec);margin-left:4px">宽度' + width + '%</span>' +
-      '<span style="font-size:11px;color:var(--text-sec);margin-left:4px">均' + (avgChg >= 0 ? '+' : '') + avgChg.toFixed(2) + '%</span>';
+    adEl.innerHTML = adv + '↑ / ' + dec + '↓' +
+      '<span style="display:block;font-size:10.5px;font-weight:400;color:var(--text-sec);margin-top:2px;white-space:nowrap">宽度' + width + '% · 均' + (avgChg >= 0 ? '+' : '') + avgChg.toFixed(2) + '%</span>';
     adEl.className = 'env-value ' + (adv > dec ? 'up' : adv < dec ? 'down' : 'warn');
   }
 
@@ -4639,9 +4752,10 @@ function updateMarketEnv(dataMap) {
   if (limitEl) {
     const totalStocks = adv + dec + flat;
     const limitRate = totalStocks > 0 ? (limitUp / totalStocks * 100).toFixed(1) : 0;
-    limitEl.innerHTML = '<span style="color:#f5222d;font-weight:600">' + limitUp + '涨停</span> / ' +
-      '<span style="color:#52c41a;font-weight:600">' + limitDown + '跌停</span>' +
-      '<span style="font-size:11px;color:var(--text-sec);margin-left:4px">涨停率' + limitRate + '%</span>';
+    limitEl.innerHTML = '<span style="color:#f5222d;font-weight:600">' + limitUp + '</span>' +
+      '<span style="color:var(--text-sec);font-weight:400"> / </span>' +
+      '<span style="color:#52c41a;font-weight:600">' + limitDown + '</span>' +
+      '<span style="display:block;font-size:10.5px;font-weight:400;color:var(--text-sec);margin-top:2px">涨停率' + limitRate + '%</span>';
     limitEl.className = 'env-value ' + (limitUp > limitDown ? 'up' : limitUp < limitDown ? 'down' : 'warn');
   }
 
@@ -6121,7 +6235,7 @@ function showComparePanel() {
   metrics.forEach(m => {
     html += '<tr><td style="font-weight:600;background:rgba(99,102,241,0.05)">' + m.label + '</td>';
     stocks.forEach(s => {
-      html += '<td style="text-align:center;font-family:Consolas,monospace">' + m.get(s) + '</td>';
+      html += '<td style="text-align:center;font-variant-numeric:tabular-nums">' + m.get(s) + '</td>';
     });
     html += '</tr>';
   });
@@ -6701,7 +6815,7 @@ function showStockDetail(secid) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.7.9 · © 2026 Moses 版权所有<br>
+  v4.8.0 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -6712,7 +6826,7 @@ function showStockDetail(secid) {
   'use strict';
 
   var PAGES = ['dashboard.html', 'stock-picker.html', 'portfolio.html',
-    'price-alert.html', 'history.html', 'mobile.html', 'quote.html',
+    'price-alert.html', 'history.html', 'mobile.html', 'quote.html', 'ai-picker.html',
     'strategy-comparison.html', 'parameter-sensitivity.html', 'app.html'];
 
   function NetworkError(message) {

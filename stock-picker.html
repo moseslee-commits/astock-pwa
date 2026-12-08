@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.7.9';</script>
+<script>window.APP_VERSION = '4.8.0';</script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>智能选股器 · 五维共振</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -109,8 +109,8 @@ body {
   .mpc-code { font-size: 11px; color: var(--text-sec); }
   .mpc-sector { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
   .mpc-right { text-align: right; flex-shrink: 0; margin-left: 12px; }
-  .mpc-price { font-size: 18px; font-weight: 700; font-family: Consolas, monospace; line-height: 1.2; }
-  .mpc-change { font-size: 12px; font-weight: 600; font-family: Consolas, monospace; }
+  .mpc-price { font-size: 18px; font-weight: 700; font-family:inherit;font-variant-numeric:tabular-nums; line-height: 1.2; }
+  .mpc-change { font-size: 12px; font-weight: 600; font-family:inherit;font-variant-numeric:tabular-nums; }
   .mpc-change.up { color: #ff4d4f; }
   .mpc-change.down { color: #00b578; }
   .mpc-change.flat { color: var(--text-sec); }
@@ -300,8 +300,17 @@ body {
 
 </style>
 <!-- AST_STYLE_END -->
+<link rel="stylesheet" href="./ast-ui.css">
+<script src="./ast-ui.js" defer></script>
 </head>
 <body>
+<div class="sp-segbar">
+  <div class="ast-seg" id="spSeg" style="margin:0">
+    <button type="button" class="on" data-pane="pick">策略选股</button>
+    <button type="button" data-pane="quote">行情自选</button>
+  </div>
+</div>
+<div id="panePick">
 
 <div class="header">
   <div>
@@ -311,6 +320,7 @@ body {
   <div>
     <button class="btn btn-secondary" onclick="resetFilters()">重置条件</button>
     <button class="btn btn-secondary" onclick="saveResults()" style="margin-left:8px">💾 保存结果</button>
+    <a class="btn btn-secondary" href="./ai-picker.html" style="margin-left:8px;text-decoration:none">🤖 AI 研判</a>
     <button class="btn btn-primary" onclick="runScreening()" style="margin-left:8px">开始选股</button>
   </div>
 </div>
@@ -962,7 +972,7 @@ function renderResults(data) {
     if (item.f10 && Number(item.f10)/100 >= 1 && Number(item.f10)/100 <= 2) reasons.push('温和放量');
 
     html += '<tr>';
-    html += `<td style="color:var(--text-sec);font-family:monospace">${item.stock.code}</td>`;
+    html += `<td style="color:var(--text-sec);font-variant-numeric:tabular-nums">${item.stock.code}</td>`;
     html += `<td><strong>${item.stock.name}</strong></td>`;
     html += `<td style="color:var(--text-sec)">${item.stock.sector}</td>`;
     html += `<td class="nums"><span class="score-badge ${scoreClass}">${item.score}</span></td>`;
@@ -1134,14 +1144,19 @@ initSectors();
 })();
 </script>
 
+</div><!-- /panePick -->
+
+<div id="paneQuote" hidden>
+  <iframe id="quoteFrame" title="行情自选" loading="lazy"></iframe>
+</div>
 <!-- 移动端底部导航 -->
 <div class="mobile-bottom-nav">
-  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon">📊</span>看板</a>
-  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon">🎯</span>选股</a>
-  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span>行情</a>
-  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span>持仓</a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span>预警</a>
-  <a class="mobile-nav-item" href="./mobile.html"><span class="icon">👤</span>我的</a>
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
 </div>
 <script>
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
@@ -1252,6 +1267,14 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 }
 /* ===== /MOBILE APP UI v3.1 ===== */
 /* ===== /MOBILE APP UI v3 ===== */
+
+/* ===== v4.8.0 行情并入选股 ===== */
+.sp-segbar { position: sticky; top: 0; z-index: 70; background: var(--bg); padding: 10px 16px 8px; }
+.sp-segbar .ast-seg { margin: 0; }
+#paneQuote { padding: 0 0 8px; }
+#paneQuote[hidden] { display: none !important; }
+#paneQuote iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 420px; border: 0; background: transparent; }
+@media (min-width: 900px) { #paneQuote iframe { max-width: 560px; margin: 0 auto; } }
 </style>
 
 
@@ -1259,16 +1282,17 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 /* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
 (function () {
   var busy = false;
-    if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', wrapTables);
+  function __wtRun() { if (typeof wrapTables === 'function') wrapTables(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', __wtRun);
   } else {
-    wrapTables();
+    setTimeout(__wtRun, 0);
   }
-  window.addEventListener('resize', wrapTables);
+  window.addEventListener('resize', __wtRun);
   try {
     new MutationObserver(function () {
       clearTimeout(window.__mtsTimer);
-      window.__mtsTimer = setTimeout(wrapTables, 150);
+      window.__mtsTimer = setTimeout(__wtRun, 150);
     }).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
 })();
@@ -1276,7 +1300,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.7.9 · © 2026 Moses 版权所有<br>
+  v4.8.0 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
@@ -1287,7 +1311,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
   'use strict';
 
   var PAGES = ['dashboard.html', 'stock-picker.html', 'portfolio.html',
-    'price-alert.html', 'history.html', 'mobile.html', 'quote.html',
+    'price-alert.html', 'history.html', 'mobile.html', 'quote.html', 'ai-picker.html',
     'strategy-comparison.html', 'parameter-sensitivity.html', 'app.html'];
 
   function NetworkError(message) {
@@ -2019,5 +2043,41 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 </script>
 <!-- AST_COMMON_END -->
+<script>
+/* v4.8.0 行情并入选股：分段切换 + iframe 懒加载 */
+(function () {
+  var seg = document.getElementById('spSeg');
+  var bar = document.querySelector('.sp-segbar');
+  var panePick = document.getElementById('panePick');
+  var paneQuote = document.getElementById('paneQuote');
+  var frame = document.getElementById('quoteFrame');
+  if (!seg || !panePick || !paneQuote || !frame) { return; }
+  function fit() {
+    var h = window.innerHeight - (bar ? bar.getBoundingClientRect().height : 56) - 78;
+    frame.style.height = Math.max(420, Math.round(h)) + 'px';
+  }
+  function sw(name) {
+    var isQuote = name === 'quote';
+    panePick.hidden = isQuote;
+    paneQuote.hidden = !isQuote;
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-pane') === name);
+    });
+    if (isQuote && !frame.getAttribute('src')) {
+      frame.setAttribute('src', './quote.html?embed=1');
+    }
+    if (isQuote) { fit(); }
+    try {
+      history.replaceState(null, '', isQuote ? '?tab=quote' : location.pathname);
+    } catch (e) {}
+  }
+  seg.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (b) { sw(b.getAttribute('data-pane')); }
+  });
+  window.addEventListener('resize', function () { if (!paneQuote.hidden) { fit(); } });
+  sw(/[?&]tab=quote/.test(location.search) ? 'quote' : 'pick');
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0e1217">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>复盘 · 每日盘后</title>
+<link rel="stylesheet" href="./ast-ui.css">
+<script src="./ast-ui.js" defer></script>
+<style>
+:root{
+  --bg:#0e1217; --bg2:#151b24; --card:#171e28; --line:rgba(255,255,255,.07);
+  --text:#e8ecf3; --text2:#93a0b4; --up:#ff4d4f; --down:#00b578; --accent:#6366f1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:14px;line-height:1.5;
+  padding:0 0 calc(84px + env(safe-area-inset-bottom,0px));
+}
+.rv-head{padding:16px 16px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.rv-head h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.3px}
+.rv-head .sub{margin-top:3px;font-size:11px;color:var(--text2)}
+.rv-head .act{display:flex;gap:8px;flex:0 0 auto}
+.icon-btn{
+  min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);
+  background:var(--bg2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;
+}
+.icon-btn:active{background:#1d2634}
+.rv-wrap{padding:0 16px}
+.rv-note{
+  display:flex;align-items:flex-start;gap:7px;margin:0 0 14px;padding:9px 11px;
+  border-radius:10px;background:rgba(99,102,241,.09);border:1px solid rgba(99,102,241,.22);
+  font-size:11px;line-height:1.6;color:#b9c2d4;
+}
+.rv-note b{color:#d8dcff;font-weight:600}
+.sec{margin:0 0 18px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:15px;font-weight:700}
+.sec-title::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--accent);margin-right:8px}
+.sec-title span{font-size:11px;font-weight:400;color:var(--text2);margin-left:auto;display:flex;align-items:center}
+.sec-title>div{display:flex;align-items:center}
+
+/* 概览四卡 */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;
+}
+.kpi .k{font-size:11px;color:var(--text2);letter-spacing:.2px}
+.kpi .v{font-size:23px;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .d{font-size:11px;color:var(--text2);margin-top:3px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--text2)}
+
+/* 指数条 */
+.idx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.idx{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  display:flex;flex-direction:column;gap:2px;
+}
+.idx .n{font-size:12px;color:var(--text2)}
+.idx .p{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.idx .c{font-size:11px;font-variant-numeric:tabular-nums}
+
+/* 分布条 */
+.dist-row{display:flex;align-items:center;gap:9px;padding:5px 0}
+.dist-lb{flex:0 0 62px;font-size:11px;color:var(--text2);text-align:right}
+.dist-bar{flex:1 1 auto;height:16px;border-radius:8px;background:rgba(255,255,255,.04);overflow:hidden}
+.dist-bar i{display:block;height:100%;border-radius:8px;transition:width .5s ease}
+.dist-num{flex:0 0 34px;font-size:11px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
+
+/* 板块 */
+.sector-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sector-col{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sector-col .h{font-size:11px;color:var(--text2);margin-bottom:6px}
+.sector-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;font-size:12px}
+.sector-item .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sector-item .pc{font-variant-numeric:tabular-nums;font-weight:600;flex:0 0 auto}
+
+/* 列表行 */
+.rows{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.row:last-child{border-bottom:0}
+.row .rk{flex:0 0 18px;font-size:11px;color:var(--text2);font-variant-numeric:tabular-nums}
+.row .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.row .nm small{display:block;font-size:10px;color:var(--text2);margin-top:1px}
+.row .vl{flex:0 0 auto;text-align:right;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.row .vl small{display:block;font-size:10px;font-weight:400;color:var(--text2);margin-top:1px}
+
+/* 复盘要点 */
+.points{background:linear-gradient(180deg,rgba(99,102,241,.10),rgba(99,102,241,.03));border:1px solid rgba(99,102,241,.22);border-radius:14px;padding:12px 14px}
+.points li{margin:0 0 8px;font-size:12.5px;line-height:1.65;color:#cfd6e4;list-style:none;padding-left:16px;position:relative}
+.points li:last-child{margin-bottom:0}
+.points li::before{content:"";position:absolute;left:3px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.points li b{color:#fff;font-weight:600}
+.empty{padding:16px 12px;font-size:12px;color:var(--text2);text-align:center;line-height:1.7}
+.empty a{color:#a5b4fc;text-decoration:none}
+.skel{color:var(--text2);font-size:12px;padding:14px 12px;text-align:center}
+@media (min-width:900px){.rv-wrap,.rv-head{max-width:900px;margin:0 auto}.kpi-grid{grid-template-columns:repeat(4,1fr)}.idx-grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+
+<div class="rv-head">
+  <div>
+    <h1>复盘</h1>
+    <div class="sub" id="rvDate">盘后数据快照</div>
+  </div>
+  <div class="act">
+    <button class="icon-btn" id="rvRefresh" type="button">↻ 刷新</button>
+  </div>
+</div>
+
+<div class="rv-wrap">
+  <div class="rv-note">
+    <div>口径：<b><span id="poolCount">81</span> 只龙头股票池</b>（stock_pool.json）+ 腾讯行情实时快照；红盘率、涨跌分布、板块强弱均按该池等权统计，<b>不代表全市场</b>。复盘只做数据归因，不含买卖建议。</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>盘面概览</div><span id="snapTime">--:--</span></div>
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi"><div class="k">红盘率</div><div class="v skel" id="kRed">--</div><div class="d" id="kRedSub">加载中…</div></div>
+      <div class="kpi"><div class="k">池内均涨幅</div><div class="v skel" id="kAvg">--</div><div class="d" id="kAvgSub">等权</div></div>
+      <div class="kpi"><div class="k">涨停 / 跌停</div><div class="v skel" id="kLimit">--</div><div class="d">按涨跌幅阈值</div></div>
+      <div class="kpi"><div class="k">池内成交额</div><div class="v skel" id="kAmt">--</div><div class="d" id="kAmtSub">合计</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>大盘指数</div><span>腾讯行情</span></div>
+    <div class="idx-grid" id="idxGrid">
+      <div class="idx"><div class="n">上证指数</div><div class="p">--</div><div class="c">--</div></div>
+      <div class="idx"><div class="n">深证成指</div><div class="p">--</div><div class="c">--</div></div>
+      <div class="idx"><div class="n">创业板指</div><div class="p">--</div><div class="c">--</div></div>
+      <div class="idx"><div class="n">科创50</div><div class="p">--</div><div class="c">--</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>涨跌分布</div><span id="distLabel">股票池 81 只</span></div>
+    <div id="distBox"><div class="skel">加载中…</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>板块强弱</div><span>按池内等权均值</span></div>
+    <div class="sector-cols" id="sectorBox">
+      <div class="sector-col"><div class="h">强势板块</div><div class="skel">加载中…</div></div>
+      <div class="sector-col"><div class="h">弱势板块</div><div class="skel">加载中…</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>成交额榜</div><span>池内 TOP5</span></div>
+    <div class="rows" id="amtBox"><div class="skel">加载中…</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>我的持仓</div><span id="posSum">--</span></div>
+    <div class="rows" id="posBox"><div class="skel">加载中…</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>我的自选</div><span id="favSum">--</span></div>
+    <div class="rows" id="favBox"><div class="skel">加载中…</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title"><div>复盘要点</div><span>规则生成</span></div>
+    <ul class="points" id="pointsBox"><li>数据加载中…</li></ul>
+  </div>
+</div>
+
+<!-- 移动端底部导航 -->
+<div class="mobile-bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item active" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var Q = 'https://qt.gtimg.cn/q=';
+  var INDICES = [
+    { key: 'sh000001', name: '上证指数' },
+    { key: 'sz399001', name: '深证成指' },
+    { key: 'sz399006', name: '创业板指' },
+    { key: 'sh000688', name: '科创50' }
+  ];
+
+  /* ---------- 工具 ---------- */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function fmtPct(v) { return (v > 0 ? '+' : '') + v.toFixed(2) + '%'; }
+  function cls(v) { return v > 0.0001 ? 'up' : (v < -0.0001 ? 'down' : 'flat'); }
+  function fmtAmt(yi) { return yi >= 100 ? yi.toFixed(0) + ' 亿' : yi.toFixed(yi >= 10 ? 1 : 2) + ' 亿'; }
+  function todayStr() {
+    var d = new Date();
+    var w = '日一二三四五六'.charAt(d.getDay());
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' 周' + w;
+  }
+
+  /* A股交易时段的盘后提示 */
+  function sessionLabel() {
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var day = d.getDay();
+    if (day === 0 || day === 6) { return '非交易日 · 最新收盘数据'; }
+    if (m < 9 * 60 + 30) { return '盘前 · 最新收盘数据'; }
+    if (m <= 15 * 60) { return '盘中 · 实时快照'; }
+    return '盘后 · 今日收盘数据';
+  }
+
+  /* ---------- 腾讯行情（script + GBK） ---------- */
+  function fetchBatch(keys) {
+    return new Promise(function (resolve, reject) {
+      if (!keys.length) { resolve({}); return; }
+      var s = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; s.remove(); reject(new Error('timeout')); } }, 9000);
+      s.charset = 'GBK';
+      s.src = Q + keys.join(',') + '&_=' + Date.now();
+      s.onload = function () {
+        if (done) { return; }
+        done = true; clearTimeout(timer);
+        var out = {};
+        keys.forEach(function (k) {
+          var raw = window['v_' + k];
+          if (!raw) { return; }
+          var f = String(raw).split('~');
+          var price = parseFloat(f[3]), prev = parseFloat(f[4]);
+          if (!(price > 0) || !(prev > 0)) { return; }
+          out[k] = {
+            key: k,
+            name: f[1],
+            code: f[2],
+            price: price,
+            prev: prev,
+            pct: (price - prev) / prev * 100,
+            amount: (parseFloat(f[37]) || 0) / 10000,   // 万 → 亿
+            turnover: parseFloat(f[38]) || 0
+          };
+        });
+        s.remove();
+        resolve(out);
+      };
+      s.onerror = function () { if (done) { return; } done = true; clearTimeout(timer); s.remove(); reject(new Error('net')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function keyOfSecid(secid) {
+    var p = String(secid || '').split('.');
+    if (p.length === 2) { return (p[0] === '1' ? 'sh' : 'sz') + p[1]; }
+    var c = String(secid || '');
+    if (/^6/.test(c)) { return 'sh' + c; }
+    if (/^[48]/.test(c)) { return 'bj' + c; }
+    return 'sz' + c;
+  }
+
+  function readLS(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+
+  /* ---------- 渲染：指数 ---------- */
+  function renderIndices(quotes) {
+    var box = $('idxGrid');
+    box.innerHTML = INDICES.map(function (it) {
+      var q = quotes[it.key];
+      if (!q) { return '<div class="idx"><div class="n">' + it.name + '</div><div class="p">--</div><div class="c">--</div></div>'; }
+      return '<div class="idx"><div class="n">' + it.name + '</div>' +
+        '<div class="p ' + cls(q.pct) + '">' + q.price.toFixed(2) + '</div>' +
+        '<div class="c ' + cls(q.pct) + '">' + fmtPct(q.pct) + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- 渲染：概览 ---------- */
+  function renderKpi(pool, quotes) {
+    var arr = pool.map(function (p) { return quotes[p.key]; }).filter(Boolean);
+    if (!arr.length) {
+      ['kRed', 'kAvg', 'kLimit', 'kAmt'].forEach(function (id) { $(id).textContent = '--'; $(id).classList.remove('skel'); });
+      $('kRedSub').textContent = '行情暂不可用';
+      return;
+    }
+    var up = arr.filter(function (q) { return q.pct > 0.0001; }).length;
+    var down = arr.filter(function (q) { return q.pct < -0.0001; }).length;
+    var limUp = arr.filter(function (q) { return q.pct >= 9.8; }).length;
+    var limDown = arr.filter(function (q) { return q.pct <= -9.8; }).length;
+    var avg = arr.reduce(function (a, q) { return a + q.pct; }, 0) / arr.length;
+    var amt = arr.reduce(function (a, q) { return a + (q.amount || 0); }, 0);
+
+    $('kRed').textContent = (up / arr.length * 100).toFixed(0) + '%';
+    $('kRed').className = 'v ' + (up > down ? 'up' : (up < down ? 'down' : 'flat'));
+    $('kRed').classList.remove('skel');
+    $('kRedSub').textContent = '涨 ' + up + ' · 跌 ' + down + ' · 平 ' + (arr.length - up - down);
+
+    $('kAvg').textContent = fmtPct(avg);
+    $('kAvg').className = 'v ' + cls(avg);
+    $('kAvg').classList.remove('skel');
+    $('kAvgSub').textContent = '样本 ' + arr.length + ' 只';
+
+    $('kLimit').innerHTML = '<span class="up">' + limUp + '</span> / <span class="down">' + limDown + '</span>';
+    $('kLimit').classList.remove('skel');
+
+    $('kAmt').textContent = fmtAmt(amt);
+    $('kAmt').classList.remove('skel');
+    $('kAmtSub').textContent = '池内合计';
+    $('snapTime').textContent = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* ---------- 渲染：涨跌分布 ---------- */
+  function renderDist(pool, quotes) {
+    var arr = pool.map(function (p) { return quotes[p.key]; }).filter(Boolean);
+    if (!arr.length) { $('distBox').innerHTML = '<div class="empty">行情暂不可用，稍后点「刷新」重试</div>'; return; }
+    var buckets = [
+      { lb: '涨停', test: function (v) { return v >= 9.8; }, color: '#ff2d2f' },
+      { lb: '涨5~10%', test: function (v) { return v >= 5 && v < 9.8; }, color: '#ff5c5e' },
+      { lb: '涨0~5%', test: function (v) { return v > 0.0001 && v < 5; }, color: '#ff8b8d' },
+      { lb: '平盘', test: function (v) { return Math.abs(v) <= 0.0001; }, color: '#7c8798' },
+      { lb: '跌0~5%', test: function (v) { return v < -0.0001 && v > -5; }, color: '#5fd0a4' },
+      { lb: '跌5~10%', test: function (v) { return v <= -5 && v > -9.8; }, color: '#2fc48d' },
+      { lb: '跌停', test: function (v) { return v <= -9.8; }, color: '#00a86b' }
+    ];
+    var counts = buckets.map(function (b) { return arr.filter(function (q) { return b.test(q.pct); }).length; });
+    var max = Math.max.apply(null, counts.concat([1]));
+    $('distBox').innerHTML = buckets.map(function (b, i) {
+      var w = counts[i] === 0 ? 0 : Math.max(4, counts[i] / max * 100);
+      return '<div class="dist-row"><div class="dist-lb">' + b.lb + '</div>' +
+        '<div class="dist-bar"><i style="width:' + w + '%;background:' + b.color + '"></i></div>' +
+        '<div class="dist-num">' + counts[i] + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- 渲染：板块 ---------- */
+  function renderSectors(pool, quotes) {
+    var map = {};
+    pool.forEach(function (p) {
+      var q = quotes[p.key];
+      if (!q) { return; }
+      var s = p.sector || '其他';
+      if (!map[s]) { map[s] = { n: 0, sum: 0 }; }
+      map[s].n += 1;
+      map[s].sum += q.pct;
+    });
+    var list = Object.keys(map).map(function (k) {
+      return { name: k, pct: map[k].sum / map[k].n, n: map[k].n };
+    }).sort(function (a, b) { return b.pct - a.pct; });
+
+    if (!list.length) {
+      $('sectorBox').innerHTML = '<div class="sector-col"><div class="h">强势板块</div><div class="empty">暂无数据</div></div>' +
+        '<div class="sector-col"><div class="h">弱势板块</div><div class="empty">暂无数据</div></div>';
+      return;
+    }
+    function col(title, arr) {
+      return '<div class="sector-col"><div class="h">' + title + '</div>' + arr.map(function (s) {
+        return '<div class="sector-item"><span class="nm">' + esc(s.name) + ' <span style="color:var(--text2);font-size:10px">' + s.n + '</span></span>' +
+          '<span class="pc ' + cls(s.pct) + '">' + fmtPct(s.pct) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    var strong = list.slice(0, Math.min(5, list.length));
+    var weak = list.slice(-Math.min(5, list.length)).reverse();
+    $('sectorBox').innerHTML = col('强势板块', strong) + col('弱势板块', weak);
+  }
+
+  /* ---------- 渲染：成交额榜 ---------- */
+  function renderAmount(pool, quotes) {
+    var arr = pool.map(function (p) {
+      var q = quotes[p.key];
+      return q ? { name: p.name || q.name, code: p.code || q.code, amount: q.amount, pct: q.pct } : null;
+    }).filter(Boolean).sort(function (a, b) { return b.amount - a.amount; }).slice(0, 5);
+    if (!arr.length) { $('amtBox').innerHTML = '<div class="empty">暂无数据</div>'; return; }
+    $('amtBox').innerHTML = arr.map(function (s, i) {
+      return '<div class="row"><div class="rk">' + (i + 1) + '</div>' +
+        '<div class="nm">' + esc(s.name) + '<small>' + esc(s.code) + ' · 成交 ' + fmtAmt(s.amount) + '</small></div>' +
+        '<div class="vl ' + cls(s.pct) + '">' + fmtPct(s.pct) + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- 渲染：持仓 / 自选 ---------- */
+  function renderPositions(quotes) {
+    var pos = readLS('astock_positions');
+    var box = $('posBox');
+    if (!pos.length) {
+      box.innerHTML = '<div class="empty">还没有持仓记录。到<a href="./portfolio.html">持仓页</a>添加后再来看复盘表现。</div>';
+      $('posSum').textContent = '未建仓';
+      return;
+    }
+    var totalPnl = 0, totalCost = 0, rows = [];
+    pos.forEach(function (p) {
+      var key = keyOfSecid(p.code);
+      var q = quotes[key];
+      var price = q ? q.price : p.cost;
+      var pnl = (price - p.cost) * p.shares;
+      var pct = p.cost > 0 ? (price - p.cost) / p.cost * 100 : 0;
+      totalPnl += pnl; totalCost += p.cost * p.shares;
+      rows.push({ name: p.name, code: p.code, pnl: pnl, pct: pct, live: !!q });
+    });
+    var rate = totalCost > 0 ? totalPnl / totalCost * 100 : 0;
+    $('posSum').innerHTML = '<span class="' + cls(totalPnl) + '" style="font-weight:600">' + (totalPnl >= 0 ? '+' : '') + totalPnl.toFixed(0) + ' 元 · ' + fmtPct(rate) + '</span>';
+    box.innerHTML = rows.sort(function (a, b) { return b.pct - a.pct; }).map(function (r) {
+      return '<div class="row"><div class="nm">' + esc(r.name) + '<small>' + esc(r.code) + (r.live ? '' : ' · 行情缺失，按成本价估算') + '</small></div>' +
+        '<div class="vl ' + cls(r.pct) + '">' + fmtPct(r.pct) + '<small>' + (r.pnl >= 0 ? '+' : '') + r.pnl.toFixed(0) + ' 元</small></div></div>';
+    }).join('');
+  }
+
+  function renderFavorites(quotes) {
+    var favs = readLS('astock_favorites');
+    var box = $('favBox');
+    if (!favs.length) {
+      box.innerHTML = '<div class="empty">还没有自选股。到<a href="./stock-picker.html">选股页</a>「行情自选」里加几只。</div>';
+      $('favSum').textContent = '0 只';
+      return;
+    }
+    var rows = favs.map(function (f) {
+      var code = f.code || f;
+      var q = quotes[keyOfSecid(code)];
+      return { name: f.name || (q && q.name) || code, code: code, q: q };
+    });
+    var live = rows.filter(function (r) { return r.q; });
+    var up = live.filter(function (r) { return r.q.pct > 0.0001; }).length;
+    $('favSum').textContent = rows.length + ' 只 · 涨 ' + up + ' 跌 ' + (live.length - up);
+    box.innerHTML = rows.slice(0, 12).map(function (r) {
+      var pct = r.q ? r.q.pct : null;
+      return '<div class="row"><div class="nm">' + esc(r.name) + '<small>' + esc(r.code) + '</small></div>' +
+        '<div class="vl ' + (pct == null ? 'flat' : cls(pct)) + '">' + (pct == null ? '--' : fmtPct(pct)) + '</div></div>';
+    }).join('');
+  }
+
+  /* ---------- 复盘要点 ---------- */
+  function renderPoints(pool, quotes) {
+    var arr = pool.map(function (p) { return quotes[p.key]; }).filter(Boolean);
+    var ul = $('pointsBox');
+    if (!arr.length) {
+      ul.innerHTML = '<li>行情接口暂不可用，本次未生成要点。<b>点右上「刷新」</b>重试，或检查网络后重开页面。</li>';
+      return;
+    }
+    var up = arr.filter(function (q) { return q.pct > 0.0001; }).length;
+    var down = arr.filter(function (q) { return q.pct < -0.0001; }).length;
+    var avg = arr.reduce(function (a, q) { return a + q.pct; }, 0) / arr.length;
+    var amt = arr.reduce(function (a, q) { return a + (q.amount || 0); }, 0);
+    var best = arr.slice().sort(function (a, b) { return b.pct - a.pct; })[0];
+    var worst = arr.slice().sort(function (a, b) { return a.pct - b.pct; })[0];
+    var big = arr.filter(function (q) { return q.amount >= 10; }).length;
+
+    var txt = [];
+    var breadth = up / arr.length;
+    txt.push('池内 <b>' + up + ' 涨 ' + down + ' 跌</b>，红盘率 <b>' + (breadth * 100).toFixed(0) + '%</b>，等权平均 <b>' + fmtPct(avg) + '</b>' +
+      (breadth >= 0.6 ? '，赚钱效应偏强，属于普涨格局。' : breadth <= 0.4 ? '，亏钱效应明显，注意控制节奏。' : '，多空分歧，结构性行情为主。'));
+    if (best && worst) {
+      txt.push('最强 <b>' + esc(best.name) + ' ' + fmtPct(best.pct) + '</b>，最弱 <b>' + esc(worst.name) + ' ' + fmtPct(worst.pct) + '</b>，两端差值 ' +
+        (best.pct - worst.pct).toFixed(2) + ' 个百分点。');
+    }
+    txt.push('池内成交额合计 <b>' + fmtAmt(amt) + '</b>，成交额超 10 亿的有 <b>' + big + ' 只</b>' +
+      (big >= 10 ? '，资金集中在头部标的。' : '，量能分散，缺少主线。'));
+    var myPos = readLS('astock_positions');
+    if (myPos.length) {
+      var pnl = 0, cost = 0;
+      myPos.forEach(function (p) {
+        var q = quotes[keyOfSecid(p.code)];
+        var px = q ? q.price : p.cost;
+        pnl += (px - p.cost) * p.shares; cost += p.cost * p.shares;
+      });
+      if (cost > 0) {
+        var r = pnl / cost * 100;
+        txt.push('你的持仓浮动 <b class="' + cls(pnl) + '">' + (pnl >= 0 ? '+' : '') + pnl.toFixed(0) + ' 元（' + fmtPct(r) + '）</b>，相对池内均值' +
+          (r > avg ? '跑赢' : '跑输') + ' <b>' + Math.abs(r - avg).toFixed(2) + '</b> 个百分点。');
+      }
+    }
+    txt.push('以上均为池内等权统计，<b>不构成买卖建议</b>；复盘的价值在于对照昨日计划，而非预测明日涨跌。');
+    ul.innerHTML = txt.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+  }
+
+  /* ---------- 主流程 ---------- */
+  var POOL = [];
+
+  function allKeys() {
+    var keys = INDICES.map(function (i) { return i.key; });
+    POOL.forEach(function (p) { keys.push(p.key); });
+    readLS('astock_positions').forEach(function (p) { if (p && p.code) { keys.push(keyOfSecid(p.code)); } });
+    readLS('astock_favorites').forEach(function (f) {
+      var c = (f && f.code) || f;
+      if (c) { keys.push(keyOfSecid(c)); }
+    });
+    return keys.filter(function (v, i, a) { return a.indexOf(v) === i; });
+  }
+
+  function chunk(arr, n) {
+    var out = [];
+    for (var i = 0; i < arr.length; i += n) { out.push(arr.slice(i, i + n)); }
+    return out;
+  }
+
+  async function load() {
+    var btn = $('rvRefresh');
+    btn.disabled = true; btn.textContent = '刷新中…';
+    $('rvDate').textContent = todayStr() + ' · ' + sessionLabel();
+    try {
+      if (!POOL.length) {
+        var resp = await fetch('./stock_pool.json', { cache: 'no-cache' });
+        var raw = await resp.json();
+        POOL = (Array.isArray(raw) ? raw : []).map(function (p) {
+          return { key: keyOfSecid(p.secid), code: p.code, name: p.name, sector: p.sector };
+        });
+      }
+      var groups = chunk(allKeys(), 40);
+      var results = await Promise.all(groups.map(function (g) {
+        return fetchBatch(g).catch(function () { return {}; });
+      }));
+      var quotes = {};
+      results.forEach(function (o) { Object.keys(o).forEach(function (k) { quotes[k] = o[k]; }); });
+
+      renderIndices(quotes);
+      $('poolCount').textContent = POOL.length || 0;
+      $('distLabel').textContent = '股票池 ' + (POOL.length || 0) + ' 只';
+      renderKpi(POOL, quotes);
+      renderDist(POOL, quotes);
+      renderSectors(POOL, quotes);
+      renderAmount(POOL, quotes);
+      renderPositions(quotes);
+      renderFavorites(quotes);
+      renderPoints(POOL, quotes);
+    } catch (e) {
+      $('rvDate').textContent = todayStr() + ' · 数据加载失败';
+      $('pointsBox').innerHTML = '<li>加载失败：' + esc(e && e.message ? e.message : '未知错误') + '。请检查网络后点「刷新」。</li>';
+    } finally {
+      btn.disabled = false; btn.textContent = '↻ 刷新';
+    }
+  }
+
+  $('rvRefresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>

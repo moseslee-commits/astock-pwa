@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A股智能选股系统</title>
+<meta name="description" content="五维共振选股体系 · 实时行情 · 智能选股 · 持仓管理 · 价格预警 · 每日复盘">
+<meta name="theme-color" content="#0e1217">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="智能选股">
+<meta http-equiv="refresh" content="0; url=./mobile.html">
+<link rel="stylesheet" href="./ast-ui.css">
+<style>
+  html,body{height:100%}
+  body{
+    margin:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(1200px 600px at 50% -10%,#1a2138 0%,#0e1217 55%);
+    color:#e6edf6;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  .splash{text-align:center;padding:0 28px;max-width:420px}
+  .logo{
+    width:76px;height:76px;margin:0 auto 18px;border-radius:20px;
+    background:linear-gradient(140deg,#818cf8,#4f46e5);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 12px 36px rgba(79,70,229,.45);
+  }
+  .logo svg{width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  h1{font-size:20px;margin:0 0 8px;letter-spacing:.02em}
+  p{margin:0;color:#9aa8bd;font-size:13px;line-height:1.7}
+  .go{
+    display:inline-block;margin-top:22px;padding:11px 26px;border-radius:999px;
+    background:linear-gradient(180deg,#818cf8,#6366f1);color:#fff;text-decoration:none;
+    font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(99,102,241,.36);
+  }
+  .ver{margin-top:26px;font-size:11px;color:#5b6a80}
+</style>
+</head>
+<body>
+  <div class="splash">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>
+    </div>
+    <h1>A股智能选股系统</h1>
+    <p>五维共振选股 · 实时行情 · 持仓管理 · 价格预警 · 每日复盘<br>正在进入…</p>
+    <a class="go" href="./mobile.html">立即进入</a>
+    <div class="ver"><span data-app-version>v4.8.0</span> · © 2026 Moses 版权所有</div>
+  </div>
+  <script src="./version.js"></script>
+  <script src="./ast-ui.js"></script>
+  <script>
+    (function () {
+      // 保留分享链接上的参数，直达对应页面时也能透传
+      var search = location.search || '';
+      var target = './mobile.html' + search;
+      try { location.replace(target); } catch (e) { location.href = target; }
+    })();
+  </script>
+</body>
+</html>

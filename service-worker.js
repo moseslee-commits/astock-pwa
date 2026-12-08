@@ -1,5 +1,5 @@
 // A股智能选股系统 Service Worker（版本号由构建脚本同步）
-const CACHE_VERSION = 'v479';
+const CACHE_VERSION = 'v480';
 const CACHE_NAME = 'astock-pwa-' + CACHE_VERSION;
 const STATIC_CACHE = 'astock-static-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'astock-runtime-' + CACHE_VERSION;
@@ -7,9 +7,17 @@ const API_CACHE = 'astock-api-' + CACHE_VERSION;
 
 const CORE_ASSETS = [
   './',
+  './index.html',
   './manifest.json',
+  './ast-ui.css',
+  './ast-ui.js',
+  './version.js',
   './mobile.html',
+  './ai-picker.html',
+  './strategy-comparison.html',
+  './parameter-sensitivity.html',
   './quote.html',
+  './review.html',
   './dashboard.html',
   './stock-picker.html',
   './portfolio.html',

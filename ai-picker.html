@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>AI 研判 · A股智能选股</title>
+<style>
+  :root{--bg:#0d1117;--panel:#151b26;--panel2:#1b2330;--line:#273244;--text:#e6edf6;--muted:#8b95a7;--up:#ef4b4b;--down:#22a06b;--accent:#6366f1}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  .head{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px;border-bottom:1px solid var(--line)}
+  .head h1{font-size:17px;margin:0;font-weight:700}
+  .badge{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:3px 8px}
+  .wrap{padding:14px 14px 8px;max-width:760px;margin:0 auto}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+  .tab.active{background:rgba(99,102,241,.18);border-color:var(--accent);color:#b9bcff}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin-top:12px}
+  .card h2{font-size:14px;margin:0 0 10px}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input,select{width:100%;min-height:44px;padding:0 11px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:16px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .chip{min-height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12px;cursor:pointer}
+  .chip:active{border-color:var(--accent);color:#c7c9ff}
+  .primary{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:11px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+  .primary:disabled{opacity:.55;cursor:wait}
+  .hint{font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+  .warn{border-left:3px solid #f5c451;background:#171309;color:#ffd98a;padding:9px 12px;border-radius:6px;font-size:12px;line-height:1.65;margin-top:10px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .pill{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:3px 8px;color:var(--muted);background:var(--panel2)}
+  .pill.ok{color:#7ee2b0;border-color:#235c43}.pill.bad{color:#ff9b9b;border-color:#6b2b2b}
+  .picks{margin-top:12px}
+  .pick{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px}
+  .pick-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .pick-name{font-size:15px;font-weight:700}
+  .pick-score{font-size:19px;font-weight:800;color:#b9bcff}
+  .pick-sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .thesis{font-size:13px;line-height:1.7;margin-top:9px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .tag{font-size:11px;border-radius:8px;padding:3px 7px;background:rgba(99,102,241,.12);color:#b9bcff}
+  .tag.risk{background:rgba(239,75,75,.12);color:#ff9b9b}
+  .tag.gap{background:rgba(245,196,81,.12);color:#ffd98a}
+  .link{font-size:12px;color:#8b95ff;background:none;border:0;cursor:pointer;padding:6px 0;min-height:36px}
+  .empty{color:var(--muted);font-size:13px;padding:14px 0}
+  .footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 14px 8px;line-height:1.7}
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(13,17,23,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bottom-nav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);text-decoration:none;font-size:10px}
+  .bottom-nav a .icon{font-size:18px;line-height:1}
+  .bottom-nav a.active{color:#818cf8}
+  @media(min-width:768px){.wrap{padding-left:24px;padding-right:24px}}
+</style>
+
+<!-- AST_STYLE_START -->
+<style id='ast-mobile-css'>
+/* AST 移动端与可访问性基线 - 构建时内联进各页面 */
+#ast-mobile-css { display: none; }
+
+@media (max-width: 768px) {
+  input, select, textarea { font-size: 16px !important; }
+  button, a.btn, .tab, [role="button"] { min-height: 44px; min-width: 44px; }
+  .m-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .m-table-scroll table { min-width: max-content; }
+  #toastContainer { right: 12px; left: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .toast { max-width: 100%; word-break: break-word; }
+}
+
+:focus-visible {
+  outline: 2px solid #85b7eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+</style>
+<!-- AST_STYLE_END -->
+</head>
+<body>
+<div class="head">
+  <h1>🤖 AI 智能研判</h1>
+  <span class="badge header-badge">v4.7.9</span>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>候选股票</h2>
+    <div class="tabs" id="marketTabs">
+      <button class="tab active" data-market="CN">A 股</button>
+      <button class="tab" data-market="HK">港股</button>
+      <button class="tab" data-market="US">美股</button>
+    </div>
+    <label for="symbols">代码（逗号分隔，最多 30 只）</label>
+    <input id="symbols" value="600519,000001,300750" autocomplete="off" spellcheck="false">
+    <div class="chips" id="quick"></div>
+    <div class="row">
+      <div>
+        <label for="provider">模型通道</label>
+        <select id="provider">
+          <option value="auto">auto（自动探活）</option>
+          <option value="ollama" selected>Ollama 本地</option>
+          <option value="openai">OpenAI 兼容</option>
+          <option value="rule">规则兜底</option>
+        </select>
+      </div>
+      <div>
+        <label for="transport">接入方式</label>
+        <select id="transport">
+          <option value="local" selected>本地服务（推荐）</option>
+          <option value="ollama-direct">浏览器直连 Ollama</option>
+          <option value="openai-direct">浏览器直连在线 API</option>
+        </select>
+      </div>
+    </div>
+    <div id="directSettings" style="display:none">
+      <label for="ollamaUrl">Ollama 地址</label>
+      <input id="ollamaUrl" value="http://127.0.0.1:11434" spellcheck="false">
+      <label for="ollamaModel">本地模型</label>
+      <input id="ollamaModel" value="qwen2.5:3b" spellcheck="false">
+      <div id="openaiSettings" style="display:none">
+        <label for="apiBase">OpenAI 兼容地址</label>
+        <input id="apiBase" placeholder="https://your-endpoint.com/v1" spellcheck="false">
+        <label for="apiKey">API Key（仅存本机浏览器，不上传仓库）</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-...">
+        <label for="apiModel">在线模型名</label>
+        <input id="apiModel" placeholder="模型名" spellcheck="false">
+      </div>
+      <p class="warn">浏览器直连需要服务端允许跨域：Ollama 启动时设置 <b>OLLAMA_ORIGINS</b>；在线服务需自行确认 CORS 与计费。密钥只保存在当前浏览器 localStorage，请勿在公用设备填写。</p>
+    </div>
+    <button class="primary" id="run">开始 AI 研判</button>
+    <p class="hint" id="status">正在检测本地服务…</p>
+  </div>
+
+  <div class="card">
+    <h2>研判结果</h2>
+    <div class="meta" id="meta"></div>
+    <div id="result" class="picks"><div class="empty">选择候选后点击「开始 AI 研判」。结果只做解释与排序参考，不构成投资建议。</div></div>
+  </div>
+
+  <div class="card">
+    <h2>使用约束</h2>
+    <p class="hint">AI 只能依据特征层给出的数值打分，不得编造数据、不得输出买入价/目标价/仓位。所有输出经过符号与 Schema 校验，失败自动重试一次，再失败降级为规则分。</p>
+    <p class="warn" id="rankingNote">有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。</p>
+  </div>
+
+  <div class="footer">
+    盘中数据可能延时，结果按「数据时点」标注。<br>
+    仅供学习研究，不构成投资建议。<br>
+    <a href="./mobile.html" style="color:#8b95ff">版本与设置</a>
+  </div>
+</div>
+
+<div class="bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon">📊</span><span>看板</span></a>
+  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon">🎯</span><span>选股</span></a>
+  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span><span>行情</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span><span>持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span><span>预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon">👤</span><span>我的</span></a>
+</div>
+
+<script>
+window.APP_VERSION = '4.7.9';
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var QUICK = {
+    CN: [['600519','茅台'],['000001','平安'],['300750','宁德'],['688981','中芯']],
+    HK: [['09988','阿里'],['00700','腾讯'],['03690','美团'],['01810','小米']],
+    US: [['AAPL','苹果'],['NVDA','英伟达'],['TSLA','特斯拉'],['MSFT','微软']]
+  };
+  var SYSTEM = '你是量化选股排序助手。只依据输入 JSON 的数字特征，不得编造数据、不得输出买入价/目标价/仓位、不得预测未来价格。顶层必须是 {"picks":[{"symbol":"...","score":0-100数字,"confidence":"medium","thesis":"不超过60字","risks":[],"data_gaps":[]}],"summary":"..."}。picks 必须覆盖输入全部 symbol，只输出这个 JSON 对象。';
+  var FORBIDDEN = ['买入价','目标价','止损价','仓位','建议买入','建议卖出','必涨','稳赚'];
+  var state = { market: 'CN', busy: false };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function marketName(m) { return { CN: 'A股', HK: '港股', US: '美股' }[m] || m; }
+
+  function renderQuick() {
+    var box = $('quick');
+    box.innerHTML = '';
+    QUICK[state.market].forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = item[1] + ' ' + item[0];
+      btn.onclick = function () {
+        var input = $('symbols');
+        var list = input.value.split(/[,，\s]+/).filter(Boolean);
+        if (list.indexOf(item[0]) < 0) list.push(item[0]);
+        input.value = list.slice(0, 30).join(',');
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  function setStatus(text) { $('status').textContent = text; }
+
+  function syncTransport() {
+    var direct = $('transport').value !== 'local';
+    $('directSettings').style.display = direct ? 'block' : 'none';
+    $('openaiSettings').style.display = $('transport').value === 'openai-direct' ? 'block' : 'none';
+  }
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function cleanText(text) {
+    var value = String(text || '');
+    FORBIDDEN.forEach(function (word) { value = value.split(word).join(''); });
+    return value.trim();
+  }
+
+  function extractJson(text) {
+    var raw = String(text || '').trim();
+    if (raw.indexOf('```') === 0) {
+      var parts = raw.split('```');
+      raw = (parts[1] || '').replace(/^json/i, '').trim();
+    }
+    var start = raw.indexOf('{');
+    var end = raw.lastIndexOf('}');
+    if (start < 0 || end <= start) return null;
+    try { return JSON.parse(raw.slice(start, end + 1)); } catch (e) { return null; }
+  }
+
+  function localFeatures(symbol, lines) {
+    var bars = lines.slice(-80).map(function (line) {
+      var f = line.split(',');
+      return { date: f[0], open: +f[1], close: +f[2], high: +f[3], low: +f[4],
+               volume: +f[5] || 0, amount: +f[6] || 0 };
+    }).filter(function (b) { return b.close > 0; });
+    if (!bars.length) return null;
+    var last = bars[bars.length - 1];
+    function ma(n) {
+      if (bars.length < n) return 0;
+      var sum = 0;
+      for (var i = bars.length - n; i < bars.length; i++) sum += bars[i].close;
+      return sum / n;
+    }
+    function ret(n) {
+      if (bars.length <= n) return 0;
+      return (last.close / bars[bars.length - 1 - n].close - 1) * 100;
+    }
+    var vol5 = 0;
+    for (var j = Math.max(0, bars.length - 6); j < bars.length - 1; j++) vol5 += bars[j].volume;
+    vol5 = vol5 / Math.max(1, bars.length - 1 - Math.max(0, bars.length - 6));
+    return {
+      symbol: symbol, as_of: last.date, close: last.close,
+      ret_5d: +ret(5).toFixed(2), ret_20d: +ret(20).toFixed(2),
+      ma5: +ma(5).toFixed(2), ma20: +ma(20).toFixed(2),
+      close_vs_ma20_pct: ma(20) ? +((last.close / ma(20) - 1) * 100).toFixed(2) : 0,
+      multi_ma: ma(5) > ma(10) && ma(10) > ma(20),
+      volume_ratio_5d: vol5 > 0 ? +(last.volume / vol5).toFixed(2) : 0,
+      data_status: 'direct'
+    };
+  }
+
+  function guardDirect(obj, allowed, model) {
+    var raw = (obj && obj.picks) || [];
+    if (!Array.isArray(raw) && obj && !obj.picks) {
+      raw = Object.keys(obj).map(function (key) {
+        var value = obj[key] && typeof obj[key] === 'object' ? obj[key] : {};
+        return Object.assign({ symbol: key }, value);
+      });
+    }
+    var picks = [];
+    var seen = {};
+    raw.forEach(function (item) {
+      var symbol = String((item && item.symbol) || '').trim();
+      var score = Number(item && item.score);
+      if (allowed.indexOf(symbol) < 0 || seen[symbol] || !isFinite(score)) return;
+      seen[symbol] = 1;
+      var thesis = String((item && item.thesis) || '');
+      var cleaned = cleanText(thesis);
+      var gaps = Array.isArray(item.data_gaps) ? item.data_gaps.map(String) : [];
+      var confidence = String((item && item.confidence) || 'low').toLowerCase();
+      picks.push({
+        symbol: symbol, ai_score: Math.max(0, Math.min(100, Math.round(score))),
+        rule_score: 0, final_score: Math.max(0, Math.min(100, Math.round(score))),
+        confidence: ['low','medium','high'].indexOf(confidence) >= 0 ? confidence : 'low',
+        thesis: cleaned.slice(0, 120),
+        risks: Array.isArray(item.risks) ? item.risks.map(String).slice(0, 5) : [],
+        data_gaps: gaps.slice(0, 5),
+        observation_only: confidence !== 'high' || gaps.length >= 3,
+        compliance_warning: cleaned !== thesis.trim()
+      });
+    });
+    picks.sort(function (a, b) { return b.ai_score - a.ai_score; });
+    return {
+      ok: picks.length > 0, source: 'direct', model: model, picks: picks,
+      degraded: false, attempts: 1, errors: picks.length ? [] : ['模型输出没有合法候选'],
+      compliance_warnings: [], summary: cleanText((obj && obj.summary) || ''),
+      as_of: '', market: state.market, ranking_allowed: false,
+      validation_verdict: 'explanation_only'
+    };
+  }
+
+  function callOllama(messages) {
+    var url = $('ollamaUrl').value.trim().replace(/\/$/, '');
+    var model = $('ollamaModel').value.trim();
+    return window.AST.fetchJSON(url + '/api/chat', {
+      timeout: 120000, retries: 0,
+      init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: model, stream: false, format: 'json', messages: messages,
+          options: { num_predict: 1500, temperature: 0.2 } }) }
+    }).then(function (data) {
+      return { text: (data.message && data.message.content) || '', model: model };
+    });
+  }
+
+  function callOpenAI(messages) {
+    var base = $('apiBase').value.trim().replace(/\/$/, '');
+    var key = $('apiKey').value.trim();
+    var model = $('apiModel').value.trim();
+    return window.AST.fetchJSON(base + '/v1/chat/completions', {
+      timeout: 60000, retries: 0,
+      init: { method: 'POST', headers: { 'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + key },
+        body: JSON.stringify({ model: model, messages: messages, max_tokens: 1500,
+          temperature: 0.2, response_format: { type: 'json_object' } }) }
+    }).then(function (data) {
+      var choice = (data.choices || [])[0] || {};
+      return { text: (choice.message && choice.message.content) || '', model: model };
+    });
+  }
+
+  function runDirect(symbols) {
+    var targets = [];
+    symbols.forEach(function (raw) {
+      var t = window.AST.normalizeSymbol(raw);
+      if (t) targets.push(t);
+    });
+    if (!targets.length) return Promise.reject(new Error('没有可识别的股票代码'));
+    setStatus('正在读取 K 线（' + targets.length + ' 只）…');
+    return Promise.all(targets.map(function (t) {
+      return window.AST.getKline(t.symbol, 80).then(function (lines) {
+        return localFeatures(t.symbol, lines);
+      });
+    })).then(function (features) {
+      features = features.filter(Boolean);
+      if (!features.length) throw new Error('K 线数据不可用');
+      setStatus('正在调用模型打分…');
+      var messages = [{ role: 'system', content: SYSTEM },
+        { role: 'user', content: JSON.stringify({ market: state.market,
+          candidate_count: features.length, picks: features }) }];
+      var transport = $('transport').value;
+      return (transport === 'ollama-direct' ? callOllama(messages) : callOpenAI(messages))
+        .then(function (response) {
+          var obj = extractJson(response.text);
+          if (!obj) throw new Error('模型输出不是合法 JSON');
+          var result = guardDirect(obj, features.map(function (f) { return f.symbol; }),
+                                   response.model);
+          result.as_of = features[0].as_of;
+          result.problems = [];
+          return result;
+        });
+    });
+  }
+
+  function runLocal(symbols) {
+    var body = { symbols: symbols, market: state.market, provider: $('provider').value };
+    return window.AST.fetchJSON('/api/ai/pick', {
+      timeout: 180000, retries: 0,
+      init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body) }
+    });
+  }
+
+  function renderResult(result) {
+    var meta = $('meta');
+    meta.innerHTML = '';
+    [
+      ['来源', result.source || '-'],
+      ['模型', result.model || '-'],
+      ['数据时点', result.as_of || '-'],
+      ['降级', result.degraded ? '是' : '否'],
+      ['验证', result.validation_verdict || result.ranking_allowed ? (result.validation_verdict || '已验证') : '仅解释']
+    ].forEach(function (pair) {
+      var span = document.createElement('span');
+      span.className = 'pill';
+      span.textContent = pair[0] + ': ' + pair[1];
+      meta.appendChild(span);
+    });
+    var allowed = !!result.ranking_allowed;
+    $('rankingNote').textContent = allowed
+      ? '有效性验证已达标：AI 可参与排序权重，仍不替代风险判断。'
+      : '有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。';
+
+    var box = $('result');
+    box.innerHTML = '';
+    var picks = (result.picks || []).filter(function (p) { return !p.observation_only; });
+    if (!picks.length) {
+      box.innerHTML = '<div class="empty">' + esc((result.errors || []).join('；') || '本次没有可用结果') + '</div>';
+      return;
+    }
+    picks.forEach(function (p, idx) {
+      var card = document.createElement('div');
+      card.className = 'pick';
+      var tags = '';
+      tags += '<span class="tag">置信 ' + esc(p.confidence) + '</span>';
+      (p.risks || []).forEach(function (r) { tags += '<span class="tag risk">' + esc(r) + '</span>'; });
+      (p.data_gaps || []).forEach(function (g) { tags += '<span class="tag gap">' + esc(g) + '</span>'; });
+      card.innerHTML =
+        '<div class="pick-top"><div><div class="pick-name">' + (idx + 1) + '. ' + esc(p.symbol) +
+        '</div><div class="pick-sub">规则 ' + esc(p.rule_score) + ' · AI ' + esc(p.ai_score) + '</div></div>' +
+        '<div class="pick-score">' + esc(p.final_score) + '</div></div>' +
+        '<div class="thesis">' + esc(p.thesis || '模型未给出解释') + '</div>' +
+        '<div class="tags">' + tags + '</div>' +
+        '<button type="button" class="link" data-symbol="' + esc(p.symbol) + '">查看实时行情 →</button>';
+      card.querySelector('button').onclick = function () {
+        location.href = './quote.html?symbol=' + encodeURIComponent(p.symbol);
+      };
+      box.appendChild(card);
+    });
+  }
+
+  function run() {
+    if (state.busy) return;
+    var symbols = $('symbols').value.split(/[,，\s]+/).filter(Boolean).slice(0, 30);
+    if (!symbols.length) { window.AST.showToast('请先输入股票代码', 'error'); return; }
+    state.busy = true;
+    $('run').disabled = true;
+    $('run').textContent = '研判中…';
+    setStatus('正在提交候选…');
+    var task = $('transport').value === 'local' ? runLocal(symbols) : runDirect(symbols);
+    task.then(function (result) {
+      renderResult(result || {});
+      setStatus('完成：' + ((result && result.picks) || []).length + ' 条解释结果。');
+    }).catch(function (err) {
+      var msg = (err && err.message) || String(err);
+      setStatus('研判失败：' + msg);
+      window.AST.reportFailure('AI 研判', err,
+        '本地服务请用 python server.py 启动；直连 Ollama 需设置 OLLAMA_ORIGINS。');
+    }).then(function () {
+      state.busy = false;
+      $('run').disabled = false;
+      $('run').textContent = '开始 AI 研判';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderQuick();
+    syncTransport();
+    $('transport').onchange = syncTransport;
+    $('run').onclick = run;
+    Array.prototype.forEach.call($('marketTabs').querySelectorAll('.tab'), function (btn) {
+      btn.onclick = function () {
+        state.market = btn.getAttribute('data-market');
+        Array.prototype.forEach.call($('marketTabs').querySelectorAll('.tab'), function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        $('symbols').value = QUICK[state.market].map(function (x) { return x[0]; }).join(',');
+        renderQuick();
+      };
+    });
+    var key = window.AST.storage.get('astock_ai_api_key', '');
+    if (key) $('apiKey').value = key;
+    $('apiKey').onchange = function () {
+      window.AST.storage.set('astock_ai_api_key', $('apiKey').value.trim());
+    };
+    window.AST.fetchJSON('/api/ai/status', { timeout: 2500, retries: 0 }).then(function (status) {
+      setStatus('本地服务可用 · ' + (status.model || '模型未配置') +
+        ' · Ollama ' + (status.ollama_available ? '在线' : '离线'));
+      $('rankingNote').textContent = status.ranking_allowed
+        ? '有效性验证已达标：AI 可参与排序权重，仍不替代风险判断。'
+        : '有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。';
+    }).catch(function () {
+      setStatus('未检测到本地服务：可用「浏览器直连 Ollama」或先运行 python server.py。');
+    });
+  });
+})();
+</script>
+
+<!-- AST_COMMON_START -->
+<script>
+/* AST 公共层 - 单一实现，构建时内联进各页面（保持单文件打开即用） */
+(function (global) {
+  'use strict';
+
+  var PAGES = ['dashboard.html', 'stock-picker.html', 'portfolio.html',
+    'price-alert.html', 'history.html', 'mobile.html', 'quote.html', 'ai-picker.html',
+    'strategy-comparison.html', 'parameter-sensitivity.html', 'app.html'];
+
+  function NetworkError(message) {
+    this.name = 'NetworkError';
+    this.message = message;
+  }
+  NetworkError.prototype = Object.create(Error.prototype);
+
+  function toastContainer() {
+    var el = document.getElementById('toastContainer');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'toastContainer';
+    el.style.cssText = 'position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;flex-direction:column;gap:8px;pointer-events:none';
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function showToast(msg, type) {
+    var container = toastContainer();
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + (type || 'success');
+    toast.textContent = String(msg);
+    toast.style.cssText = 'background:#182231;color:#e6edf6;border:1px solid #2b3a4d;border-radius:6px;padding:9px 14px;font-size:13px;max-width:82vw;box-shadow:none';
+    container.appendChild(toast);
+    setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 3000);
+  }
+
+  var wrapBusy = false;
+  function wrapTables() {
+    if (wrapBusy || window.innerWidth > 768) return;
+    wrapBusy = true;
+    try {
+      var tables = document.querySelectorAll('table');
+      for (var i = 0; i < tables.length; i++) {
+        var t = tables[i];
+        if (!t.parentNode || t.parentNode.classList.contains('m-table-scroll')) continue;
+        var w = document.createElement('div');
+        w.className = 'm-table-scroll';
+        w.style.cssText = 'overflow-x:auto;-webkit-overflow-scrolling:touch';
+        t.parentNode.insertBefore(w, t);
+        w.appendChild(t);
+      }
+    } finally {
+      wrapBusy = false;
+    }
+  }
+
+  function get(key, fallback) {
+    try {
+      var raw = global.localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function set(key, value) {
+    try {
+      global.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function fetchJSON(url, options) {
+    options = options || {};
+    var timeout = options.timeout || 8000;
+    var retries = options.retries === undefined ? 1 : options.retries;
+    var attempt = 0;
+    function once() {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeout) : null;
+      var init = Object.assign({}, options.init || {});
+      if (ctrl) init.signal = ctrl.signal;
+      return global.fetch(url, init).then(function (resp) {
+        if (timer) clearTimeout(timer);
+        if (!resp.ok) throw new NetworkError(url + ' HTTP ' + resp.status);
+        return resp.json();
+      }).catch(function (err) {
+        if (timer) clearTimeout(timer);
+        if (attempt++ < retries) return once();
+        throw new NetworkError(url + ' ' + (err && err.message ? err.message : '请求失败'));
+      });
+    }
+    return once();
+  }
+
+  function reportFailure(area, err, fallbackText) {
+    var msg = (area || '数据') + '不可用：' + (err && err.message ? err.message : String(err));
+    showToast(msg, 'error');
+    if (fallbackText) showToast(fallbackText, 'info');
+    return null;
+  }
+
+  function calcTechScore(count) {
+    return Math.min(100, 30 + Math.max(0, Number(count) || 0) * 10);
+  }
+
+  function formatPct(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return '--';
+    return (n > 0 ? '+' : '') + n.toFixed(2) + '%';
+  }
+
+  function compareVersions(a, b) {
+    function parts(v) {
+      return String(v == null ? '' : v).replace(/^v/i, '').split(/[.\-]/)
+        .map(function (x) { var n = parseInt(x, 10); return isFinite(n) ? n : 0; });
+    }
+    var pa = parts(a), pb = parts(b);
+    var len = Math.max(pa.length, pb.length);
+    for (var i = 0; i < len; i++) {
+      var x = pa[i] || 0, y = pb[i] || 0;
+      if (x > y) return 1;
+      if (x < y) return -1;
+    }
+    return 0;
+  }
+
+  // Web 与 APK 是两个独立发布通道：Web 只读 version-web.js（不含 APK 下载地址），
+  // APK 读 version.js（含安装包）。UA 里的 AStockApp/ 保证从任意 APK 页面打开都能识别。
+  function isAndroidApp() {
+    if (global.ASTOCK_APP === true) return true;
+    var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return /AStockApp\//i.test(ua);
+  }
+
+  function updateURL(channel) {
+    var mode = channel || (isAndroidApp() ? 'apk' : 'web');
+    var base = 'https://moseslee-commits.github.io/astock-pwa/';
+    return base + (mode === 'apk' ? 'version.js' : 'version-web.js');
+  }
+
+  function channelRelease(release, channel) {
+    if (!release) return release;
+    var mode = channel || (isAndroidApp() ? 'apk' : 'web');
+    var out = {
+      version: release.version, code: release.code,
+      page: release.page, notes: release.notes, date: release.date,
+      channel: mode === 'apk' ? 'apk' : 'web'
+    };
+    if (mode === 'apk') out.apk = release.apk;
+    return out;
+  }
+
+  function versionText(value) {
+    var m = /^\s*v?(\d+(?:\.\d+){1,3})\s*$/i.exec(String(value == null ? '' : value));
+    return m ? m[1] : '';
+  }
+
+  // 本地版本只允许合法版本串：APP_VERSION > data-app-version > 版本角标。
+  // 角标若是数量（如 81）不会被误当作版本，避免“同版本误弹更新”。
+  function resolveLocalVersion(options) {
+    options = options || {};
+    var candidates = [options.localVersion, global.APP_VERSION];
+    var nodes = document.querySelectorAll ? document.querySelectorAll('[data-app-version]') : [];
+    for (var i = 0; i < nodes.length; i++) {
+      candidates.push(nodes[i] && nodes[i].textContent);
+    }
+    var badge = document.querySelector ? document.querySelector('.header-badge') : null;
+    if (badge) candidates.push(badge.textContent);
+    for (var j = 0; j < candidates.length; j++) {
+      var value = versionText(candidates[j]);
+      if (value) return value;
+    }
+    return '';
+  }
+
+  function checkUpdate(options) {
+    options = options || {};
+    var local = resolveLocalVersion(options);
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
+    var url = options.url || updateURL(channel);
+    var script = document.createElement('script');
+    var settled = false;
+    var timer = setTimeout(function () { finish(new Error('版本检查超时')); }, options.timeout || 6000);
+
+    function finish(err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (script.parentNode) script.parentNode.removeChild(script);
+      var release = channel === 'apk' ? global.ASTOCK_RELEASE : global.ASTOCK_WEB_RELEASE;
+      if (err) {
+        if (options.onError) options.onError(err);
+        return;
+      }
+      release = channelRelease(release, channel);
+      if (!release || !release.version) {
+        if (options.onError) options.onError(new Error('版本清单无效'));
+        return;
+      }
+      if (options.onRelease) options.onRelease(release);
+      // 本地版本未知时不弹窗，避免把任意文案误判为旧版本。
+      if (!local) {
+        if (options.onCurrent) options.onCurrent(release, '');
+        return;
+      }
+      if (compareVersions(release.version, local) > 0) {
+        if (options.onUpdate) options.onUpdate(release, local);
+      } else if (options.onCurrent) {
+        options.onCurrent(release, local);
+      }
+    }
+
+    global.ASTOCK_RELEASE = undefined;
+    global.ASTOCK_WEB_RELEASE = undefined;
+    script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+    script.onload = function () { finish(); };
+    script.onerror = function () { finish(new Error('版本清单加载失败')); };
+    (document.head || document.body).appendChild(script);
+  }
+
+  function showUpdateBanner(release, options) {
+    options = options || {};
+    var channel = options.channel || release.channel || (isAndroidApp() ? 'apk' : 'web');
+    var apk = channel === 'apk' ? release.apk : '';
+    var id = 'ast-update-banner';
+    var old = document.getElementById(id);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = id;
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));z-index:100000;background:#1b2740;color:#e6edf6;border:1px solid #3b82f6;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);font-size:13px';
+    var text = document.createElement('div');
+    text.style.cssText = 'flex:1;line-height:1.5';
+    text.textContent = '发现新版本 v' + release.version + (release.notes ? '：' + release.notes : '');
+    var btn = document.createElement('a');
+    btn.textContent = apk ? '下载更新' : '打开新版网页';
+    btn.href = apk || release.page || updateURL(channel);
+    btn.setAttribute('data-update-channel', channel);
+    btn.style.cssText = 'flex:none;background:#3b82f6;color:#fff;border-radius:6px;padding:6px 12px;text-decoration:none;white-space:nowrap';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', '关闭更新提示');
+    close.style.cssText = 'flex:none;background:transparent;color:#94a3b8;border:0;font-size:18px;line-height:1;cursor:pointer';
+    close.onclick = function () { if (box.parentNode) box.parentNode.removeChild(box); };
+    box.appendChild(text);
+    box.appendChild(btn);
+    box.appendChild(close);
+    (document.body || document.documentElement).appendChild(box);
+    if (options.onShow) options.onShow(box);
+    return box;
+  }
+
+  // 防骚扰记忆：Web 与 APK 分开记录，避免一个通道的“稍后”影响另一个通道。
+  function skipKey(channel) {
+    return 'astock_update_skipped_' + (channel === 'apk' ? 'apk' : 'web');
+  }
+  function skippedVersion(channel) {
+    try { return global.localStorage && global.localStorage.getItem(skipKey(channel)) || ''; }
+    catch (e) { return ''; }
+  }
+  function rememberSkip(version, channel) {
+    try { if (global.localStorage) global.localStorage.setItem(skipKey(channel), version); }
+    catch (e) { /* 隐私模式/沙箱下忽略 */ }
+  }
+  function clearSkip(channel) {
+    try { if (global.localStorage) global.localStorage.removeItem(skipKey(channel)); }
+    catch (e) { /* 忽略 */ }
+  }
+
+  // 启动时模态更新弹窗：显示版本号、更新说明、下载按钮。
+  function showUpdateDialog(release, options) {
+    options = options || {};
+    var channel = options.channel || release.channel || (isAndroidApp() ? 'apk' : 'web');
+    var apk = channel === 'apk' ? release.apk : '';
+    var target = apk || release.page || updateURL(channel);
+    var id = 'ast-update-dialog';
+    var old = document.getElementById(id);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var mask = document.createElement('div');
+    mask.id = id;
+    mask.setAttribute('role', 'dialog');
+    mask.setAttribute('aria-modal', 'true');
+    mask.setAttribute('data-update-channel', channel);
+    mask.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:24px';
+
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:360px;background:#1a1f2e;color:#e0e6ed;border:1px solid #2a3142;border-radius:16px;padding:22px 20px 18px;box-shadow:0 12px 40px rgba(0,0,0,.5)';
+
+    var title = document.createElement('div');
+    title.style.cssText = 'font-size:17px;font-weight:700;margin-bottom:6px';
+    title.textContent = '发现新版本 v' + release.version;
+
+    var sub = document.createElement('div');
+    sub.style.cssText = 'font-size:12px;color:#8b95a7;margin-bottom:12px';
+    sub.textContent = '当前版本 v' + (options.localVersion || currentVersion()) +
+      (channel === 'web' ? ' · 本次仅更新网页版' : ' · 安卓安装包更新');
+
+    var notes = document.createElement('div');
+    notes.style.cssText = 'font-size:13px;line-height:1.65;color:#c3cbd8;background:rgba(99,102,241,.1);border-radius:10px;padding:10px 12px;margin-bottom:18px;white-space:pre-wrap';
+    notes.textContent = release.notes || '优化了稳定性与体验，建议更新。';
+
+    var actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:10px';
+
+    var later = document.createElement('button');
+    later.type = 'button';
+    later.textContent = '稍后再说';
+    later.style.cssText = 'flex:1;background:transparent;color:#8b95a7;border:1px solid #2a3142;border-radius:9px;padding:11px;font-size:14px;cursor:pointer';
+    later.onclick = function () {
+      rememberSkip(release.version, channel);
+      if (mask.parentNode) mask.parentNode.removeChild(mask);
+      if (options.onLater) options.onLater();
+    };
+
+    var download = document.createElement('a');
+    download.textContent = apk ? '立即下载 APK' : '打开最新版网页';
+    download.href = target;
+    download.setAttribute('data-update-channel', channel);
+    if (apk) download.setAttribute('download', '');
+    download.style.cssText = 'flex:1;text-align:center;background:#6366f1;color:#fff;border-radius:9px;padding:11px;font-size:14px;text-decoration:none;font-weight:600';
+    download.onclick = function () {
+      clearSkip(channel);
+      if (options.onDownload) options.onDownload();
+    };
+
+    actions.appendChild(later);
+    actions.appendChild(download);
+    card.appendChild(title);
+    card.appendChild(sub);
+    card.appendChild(notes);
+    card.appendChild(actions);
+    mask.appendChild(card);
+    mask.onclick = function (e) { if (e.target === mask) later.onclick(); };
+    (document.body || document.documentElement).appendChild(mask);
+    if (options.onShow) options.onShow(mask);
+    return mask;
+  }
+
+  // 两个通道各自检查：Web 打开新版网页，APK 下载安装包；尊重各自通道的“稍后”记忆。
+  function maybeCheckUpdate(options) {
+    options = options || {};
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
+    checkUpdate({
+      channel: channel,
+      localVersion: options.localVersion || global.APP_VERSION,
+      timeout: options.timeout || 8000,
+      onRelease: options.onRelease,
+      onUpdate: function (release, local) {
+        if (skippedVersion(channel) === release.version) return;
+        showUpdateDialog(release, {
+          channel: channel,
+          localVersion: local,
+          onDownload: options.onDownload,
+          onLater: options.onLater
+        });
+      },
+      onError: options.onError || function () {}
+    });
+  }
+
+  // 手动检查：忽略“稍后”记忆，无新版本时给出明确反馈。
+  function checkUpdateNow(options) {
+    options = options || {};
+    var channel = options.channel || (isAndroidApp() ? 'apk' : 'web');
+    clearSkip(channel);
+    maybeCheckUpdate({
+      channel: channel,
+      localVersion: global.APP_VERSION,
+      onError: function () {
+        if (global.showToast) showToast('检查失败，请确认网络后重试', 'error');
+      },
+      onRelease: function (release) {
+        if (compareVersions(release.version, currentVersion()) <= 0 &&
+            global.showToast) showToast('已是最新版本 v' + release.version, 'success');
+      }
+    });
+  }
+
+  function registerServiceWorker(options) {
+    options = options || {};
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker ||
+        /^file:/i.test(location.protocol)) return Promise.resolve(null);
+    var notified = false;
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (notified || !hadController) return;
+      notified = true;
+      if (options.onUpdate) options.onUpdate();
+    });
+    return navigator.serviceWorker.register(options.script || './service-worker.js',
+      options.scope ? { scope: options.scope } : undefined).catch(function () { return null; });
+  }
+
+  function currentVersion() {
+    // 本地版本优先：APK 由 gen_assets 注入，PWA 由构建脚本注入。
+    // 线上清单只作兜底，避免把“当前版本”错显示成可升级的最新版。
+    return resolveLocalVersion() ||
+      (global.ASTOCK_RELEASE && global.ASTOCK_RELEASE.version) ||
+      (global.ASTOCK_WEB_RELEASE && global.ASTOCK_WEB_RELEASE.version) || '';
+  }
+
+  // 单一真相源：把所有 [data-app-version] 元素填充为当前版本，
+  // 避免页面内硬编码版本与 VERSION 不一致（旧版本残留在“关于”弹层）。
+  function syncVersionLabels() {
+    var v = currentVersion();
+    if (!v) return;
+    var nodes = document.querySelectorAll('[data-app-version]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = 'v' + v;
+  }
+
+  // 页面内按运行通道显示对应入口：Web 隐藏 APK 下载，APK 隐藏网页更新说明。
+  function syncChannelUI() {
+    var mode = isAndroidApp() ? 'apk' : 'web';
+    var nodes = document.querySelectorAll('[data-channel]');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var channel = node.getAttribute && node.getAttribute('data-channel');
+      if (!channel) continue;
+      node.style.display = channel === mode ? '' : 'none';
+    }
+  }
+
+  function initUpdateChecks() {
+    syncVersionLabels();
+    syncChannelUI();
+    // Web / APK 各自读取独立版本清单，只提示对应平台的更新。
+    maybeCheckUpdate({
+      localVersion: global.APP_VERSION,
+      onError: function () { /* 离线时静默降级，不影响离线使用 */ }
+    });
+    registerServiceWorker({
+      onUpdate: function () {
+        // 版本弹窗已负责提示下载；这里只提示网页版缓存已更新，避免重复 confirm。
+        showToast('网页版本已更新，刷新后生效', 'info');
+      }
+    });
+  }
+
+  var memoStore = {};
+  function memo(key, ttl, loader) {
+    var hit = memoStore[key];
+    var now = Date.now();
+    if (hit && now - hit.time < ttl) return Promise.resolve(hit.value);
+    return Promise.resolve().then(loader).then(function (value) {
+      memoStore[key] = { time: Date.now(), value: value };
+      return value;
+    });
+  }
+
+  function clearMemo() { memoStore = {}; }
+
+  function batchRun(items, worker, options) {
+    options = options || {};
+    var size = options.size || 5;
+    var delay = options.delay || 0;
+    var results = [];
+    var index = 0;
+    function next() {
+      if (index >= items.length) return Promise.resolve(results);
+      var batch = items.slice(index, index + size);
+      index += size;
+      return Promise.all(batch.map(function (item, i) {
+        return Promise.resolve().then(function () { return worker(item, i); })
+          .catch(function (e) { return { error: e && e.message ? e.message : String(e) }; });
+      })).then(function (values) {
+        results = results.concat(values);
+        if (options.onProgress) options.onProgress(results.length, items.length);
+        if (delay && index < items.length) {
+          return new Promise(function (resolve) { setTimeout(resolve, delay); });
+        }
+      }).then(next);
+    }
+    return next();
+  }
+
+  /* ---------- 全市场行情：本地 API 优先，GitHub Pages 用跨域脚本兜底 ---------- */
+  var jsonpSeq = 0;
+  function loadScript(url, charset, key, timeout) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      var settled = false;
+      var timer = setTimeout(function () { finish(new Error('script timeout')); }, timeout || 8000);
+      function finish(err) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) { reject(err); return; }
+        // 不在这里清理变量：同一个脚本可能定义多个 v_xxx，由调用方读取后统一删除。
+        var value = key ? global[key] : undefined;
+        resolve(value);
+      }
+      script.src = url;
+      if (charset) script.charset = charset;
+      script.onload = function () { finish(); };
+      script.onerror = function () { finish(new Error('script load failed')); };
+      (document.head || document.body).appendChild(script);
+    });
+  }
+
+  function normalizeSymbol(raw) {
+    var value = String(raw == null ? '' : raw).trim().toUpperCase();
+    if (!value) return null;
+    if (value.indexOf('HS_') === 0) {
+      var c = value.slice(3);
+      value = (/^[695]/.test(c) ? '1.' : '0.') + c;
+    }
+    var m;
+    if ((m = /^(\d{1,3})\.([A-Z0-9]{1,10})$/.exec(value))) {
+      var no = m[1], code = m[2];
+      if (no === '1' || no === '0') {
+        return { symbol: (no === '1' ? 'sh' : 'sz') + code, code: code,
+                 secid: no + '.' + code, market: 'CN', tencent: (no === '1' ? 'sh' : 'sz') + code };
+      }
+      if (no === '116') {
+        return { symbol: 'hk' + code, code: code, secid: no + '.' + code,
+                 market: 'HK', tencent: 'hk' + code };
+      }
+      if (no === '105' || no === '106' || no === '107' || no === '100') {
+        return { symbol: 'us' + code, code: code, secid: no + '.' + code,
+                 market: 'US', tencent: 'us' + code };
+      }
+      return null;
+    }
+    if ((m = /^(SH|SZ|BJ|HK|US)([A-Z0-9]{1,10})$/.exec(value))) {
+      var p = m[1], v = m[2];
+      if (p === 'SH' || p === 'SZ' || p === 'BJ') {
+        var mk = /^[695]/.test(v) ? '1' : '0';
+        return { symbol: p.toLowerCase() + v, code: v, secid: mk + '.' + v,
+                 market: 'CN', tencent: p.toLowerCase() + v };
+      }
+      if (p === 'HK') {
+        return { symbol: 'hk' + v, code: v, secid: '116.' + v, market: 'HK', tencent: 'hk' + v };
+      }
+      return { symbol: 'us' + v, code: v, secid: '105.' + v, market: 'US', tencent: 'us' + v };
+    }
+    if (/^\d{6}$/.test(value)) {
+      var m6 = /^[695]/.test(value) ? '1' : '0';
+      return { symbol: (m6 === '1' ? 'sh' : 'sz') + value, code: value,
+               secid: m6 + '.' + value, market: 'CN', tencent: (m6 === '1' ? 'sh' : 'sz') + value };
+    }
+    if (/^\d{5}$/.test(value)) {
+      return { symbol: 'hk' + value, code: value, secid: '116.' + value,
+               market: 'HK', tencent: 'hk' + value };
+    }
+    if (/^[A-Z][A-Z0-9.\-]{0,9}$/.test(value)) {
+      var idx = { NDX: '100.NDX', IXIC: '100.NDX', DJI: '100.DJIA', DJIA: '100.DJIA',
+                  SPX: '100.SPX', INX: '100.SPX', VIX: '100.VIX' }[value] || ('105.' + value);
+      return { symbol: 'us' + value, code: value, secid: idx, market: 'US', tencent: 'us' + value };
+    }
+    return null;
+  }
+
+  function apiBase() {
+    return location.protocol === 'file:' ? '' : '';
+  }
+
+  function localApiAvailable() {
+    return memo('ast_api_probe', 60000, function () {
+      if (location.protocol === 'file:') return Promise.resolve(false);
+      return fetchJSON(apiBase() + '/api/health', { timeout: 1500, retries: 0 })
+        .then(function (d) { return !!(d && d.status === 'ok'); })
+        .catch(function () { return false; });
+    });
+  }
+
+  function num(value) {
+    var n = parseFloat(value);
+    return isFinite(n) ? n : 0;
+  }
+
+  function parseTencentQuote(raw, target) {
+    var f = String(raw || '').split('~');
+    if (f.length < 35) return null;
+    var amount = num(f[37]);
+    if (target.market === 'CN') amount *= 10000;
+    var price = num(f[3]);
+    if (!price) return null;
+    return {
+      symbol: target.symbol, code: target.code, name: f[1] || '', secid: target.secid,
+      market: target.market, price: price, prev_close: num(f[4]), open: num(f[5]),
+      volume: num(f[36]), amount: amount, change: num(f[31]), change_pct: num(f[32]),
+      high: num(f[33]), low: num(f[34]), turnover: num(f[38]), pe: num(f[39]), pb: 0,
+      total_mv: num(f[45]) * 1e8, time: f[30] || '', timestamp: 0,
+      source: 'tencent', stale: false
+    };
+  }
+
+  function fetchQuotes(symbols, options) {
+    options = options || {};
+    var list = (Array.isArray(symbols) ? symbols : [symbols]).map(normalizeSymbol).filter(Boolean);
+    if (!list.length) return Promise.resolve([]);
+    return localApiAvailable().then(function (available) {
+      if (available && !options.skipApi) {
+        return fetchJSON(apiBase() + '/api/quote?symbols=' +
+          encodeURIComponent(list.map(function (t) { return t.symbol; }).join(',')),
+          { timeout: 5000, retries: 0 }).then(function (d) {
+            if (d && Array.isArray(d.quotes) && d.quotes.length) return d.quotes;
+            throw new Error('empty quotes');
+          }).catch(function () { return fetchQuotesScript(list); });
+      }
+      return fetchQuotesScript(list);
+    });
+  }
+
+  function fetchQuotesScript(targets) {
+    var out = [];
+    var batches = [];
+    for (var i = 0; i < targets.length; i += 60) batches.push(targets.slice(i, i + 60));
+    return batches.reduce(function (chain, batch) {
+      return chain.then(function (acc) {
+        var keys = batch.map(function (t) { return 'v_' + t.tencent; });
+        var url = 'https://qt.gtimg.cn/q=' + batch.map(function (t) { return t.tencent; }).join(',');
+        return loadScript(url, 'GBK', keys[0], 8000).then(function () {
+          batch.forEach(function (t, i) {
+            var raw = global[keys[i]];
+            var q = raw ? parseTencentQuote(raw, t) : null;
+            if (q) acc.push(q);
+            try { delete global[keys[i]]; } catch (e) { global[keys[i]] = undefined; }
+          });
+          return acc;
+        }).catch(function () { return acc; });
+      });
+    }, Promise.resolve(out));
+  }
+
+  function searchSymbols(keyword, limit) {
+    var q = String(keyword || '').trim();
+    if (!q) return Promise.resolve([]);
+    limit = limit || 8;
+    return localApiAvailable().then(function (available) {
+      if (available) {
+        return fetchJSON(apiBase() + '/api/search?q=' + encodeURIComponent(q) +
+          '&limit=' + limit, { timeout: 4000, retries: 0 })
+          .then(function (d) { return (d && d.results) || []; })
+          .catch(function () { return searchSymbolsScript(q, limit); });
+      }
+      return searchSymbolsScript(q, limit);
+    });
+  }
+
+  function searchSymbolsScript(keyword, limit) {
+    return loadScript('https://smartbox.gtimg.cn/s3/?q=' + encodeURIComponent(keyword) +
+      '&t=all', 'GBK', 'v_hint', 6000).then(function (hint) {
+        var results = [];
+        String(hint || '').split('^').forEach(function (part) {
+          var f = part.split('~');
+          if (f.length < 3) return;
+          var p = f[0], code = f[1], name = f[2];
+          var symbol = '';
+          if (p === 'sh' || p === 'sz') symbol = p + code;
+          else if (p === 'hk') symbol = 'hk' + code;
+          else if (p === 'us') symbol = 'us' + code.split('.')[0];
+          if (!symbol) return;
+          var t = normalizeSymbol(symbol);
+          results.push({ symbol: symbol, code: code, name: name,
+                         market: t ? t.market : 'US', secid: t ? t.secid : '' });
+        });
+        return results.slice(0, limit);
+      }).catch(function () { return []; });
+  }
+
+  function getKline(symbol, days, options) {
+    options = options || {};
+    var t = normalizeSymbol(symbol);
+    if (!t) return Promise.resolve([]);
+    days = days || 80;
+    return localApiAvailable().then(function (available) {
+      if (available && !options.skipApi) {
+        return fetchJSON(apiBase() + '/api/kline?secid=' + encodeURIComponent(t.secid) +
+          '&days=' + days, { timeout: 6000, retries: 0 })
+          .then(function (d) { return (d && d.klines) || []; })
+          .catch(function () { return getKlineJsonp(t, days); });
+      }
+      return getKlineJsonp(t, days);
+    });
+  }
+
+  function getKlineJsonp(target, days) {
+    var cb = 'ast_kline_' + (++jsonpSeq) + '_' + Date.now();
+    var url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?cb=' + cb +
+      '&secid=' + encodeURIComponent(target.secid) +
+      '&klt=101&fqt=1&end=20500101&lmt=' + days +
+      '&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55,f56,f57';
+    return loadScript(url, 'utf-8', cb, 9000).then(function (payload) {
+      return ((payload && payload.data && payload.data.klines) || []);
+    }).catch(function () { return []; });
+  }
+
+  global.AST = {
+    pages: PAGES,
+    normalizeSymbol: normalizeSymbol,
+    fetchQuotes: fetchQuotes,
+    searchSymbols: searchSymbols,
+    getKline: getKline,
+    NetworkError: NetworkError,
+    showToast: showToast,
+    wrapTables: wrapTables,
+    storage: { get: get, set: set },
+    fetchJSON: fetchJSON,
+    reportFailure: reportFailure,
+    calcTechScore: calcTechScore,
+    formatPct: formatPct,
+    memo: memo,
+    clearMemo: clearMemo,
+    batchRun: batchRun,
+    compareVersions: compareVersions,
+    resolveLocalVersion: resolveLocalVersion,
+    isAndroidApp: isAndroidApp,
+    updateURL: updateURL,
+    channelRelease: channelRelease,
+    syncChannelUI: syncChannelUI,
+    checkUpdate: checkUpdate,
+    showUpdateBanner: showUpdateBanner,
+    showUpdateDialog: showUpdateDialog,
+    maybeCheckUpdate: maybeCheckUpdate,
+    checkUpdateNow: checkUpdateNow,
+    registerServiceWorker: registerServiceWorker,
+    initUpdateChecks: initUpdateChecks,
+    syncVersionLabels: syncVersionLabels,
+    currentVersion: currentVersion
+  };
+
+  global.showToast = showToast;
+  global.wrapTables = wrapTables;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initUpdateChecks);
+  } else {
+    initUpdateChecks();
+  }
+})(window);
+
+</script>
+<!-- AST_COMMON_END -->
+</body>
+</html>
