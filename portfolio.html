@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.2';</script>
+<script>window.APP_VERSION = '4.8.3';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -328,594 +328,6 @@ tr:hover { background: rgba(99,102,241,0.05); }
 <!-- AST_STYLE_END -->
 <link rel="stylesheet" href="./ast-ui.css">
 <script src="./ast-ui.js" defer></script>
-</head>
-<body>
-<div class="container">
-    <div class="header">
-        <div>
-            <h1>持仓管理 <span class="sub">实时盈亏 · 交易记录</span></h1>
-        </div>
-        <div class="header-right">
-            <span id="updateTime" style="font-size:12px;color:var(--text-sec)">更新中...</span>
-            <button class="btn" onclick="refreshPrices()">🔄 刷新行情</button>
-            <button class="btn btn-primary" onclick="openAddModal()">➕ 添加持仓</button>
-        </div>
-    </div>
-
-    <div class="asset-overview">
-        <div class="asset-main">
-            <div class="asset-total">
-                <div class="label">总资产</div>
-                <div class="value" id="totalAsset">¥0.00</div>
-                <div class="change" id="totalChange">--</div>
-            </div>
-        </div>
-        <div class="asset-details">
-            <div class="asset-item"><div class="label">可用资金</div><div class="value" id="cash">¥100,000.00</div></div>
-            <div class="asset-item"><div class="label">持仓市值</div><div class="value" id="marketValue">¥0.00</div></div>
-            <div class="asset-item"><div class="label">持仓成本</div><div class="value" id="totalCost">¥0.00</div></div>
-            <div class="asset-item"><div class="label">浮动盈亏</div><div class="value" id="floatPnl">--</div></div>
-            <div class="asset-item"><div class="label">已实现盈亏</div><div class="value" id="realizedPnl">¥0.00</div></div>
-            <div class="asset-item"><div class="label">持仓只数</div><div class="value" id="positionCount">0 只</div></div>
-            <div class="asset-item"><div class="label">今日盈亏</div><div class="value" id="todayPnl">--</div></div>
-            <div class="asset-item"><div class="label">仓位</div><div class="value" id="positionRatio">0%</div></div>
-        </div>
-    </div>
-
-    <div class="chart-row">
-        <div class="chart-card">
-            <h3>持仓分布（市值）</h3>
-            <canvas id="pieChart"></canvas>
-        </div>
-        <div class="chart-card">
-            <h3>个股盈亏</h3>
-            <canvas id="profitChart"></canvas>
-        </div>
-    </div>
-
-    <div class="tabs">
-        <button class="tab-btn active" data-tab="positions">当前持仓 (<span id="posCount">0</span>)</button>
-        <button class="tab-btn" data-tab="trades">交易记录 (<span id="tradeCount">0</span>)</button>
-    </div>
-
-    <div class="tab-content active" id="tab-positions">
-        <table id="positionTable">
-            <thead>
-                <tr>
-                    <th>代码</th><th>名称</th><th class="num">持仓</th><th class="num">成本价</th>
-                    <th class="num">现价</th><th class="num">市值</th><th class="num">盈亏</th>
-                    <th class="num">盈亏%</th><th class="num">操作</th>
-                </tr>
-            </thead>
-            <tbody id="positionBody"></tbody>
-                </table>
-                <div class="mobile-positions" id="mobilePositions"></div>
-        </table>
-        <div class="empty-state" id="positionEmpty" style="display:none">
-            <div class="icon">📊</div>
-            <div class="text">暂无持仓</div>
-            <div class="hint">点击右上角"添加持仓"开始跟踪</div>
-            <button class="btn btn-primary" onclick="openAddModal()">添加持仓</button>
-        </div>
-    </div>
-
-    <div class="tab-content" id="tab-trades">
-        <table id="tradeTable">
-            <thead>
-                <tr><th>时间</th><th>代码</th><th>名称</th><th>类型</th><th class="num">价格</th><th class="num">数量</th><th class="num">金额</th></tr>
-            </thead>
-            <tbody id="tradeBody"></tbody>
-        </table>
-        <div class="empty-state" id="tradeEmpty" style="display:none">
-            <div class="icon">📝</div>
-            <div class="text">暂无交易记录</div>
-        </div>
-    </div>
-</div>
-
-<div class="modal-overlay" id="addModal">
-    <div class="modal">
-        <h3>添加持仓</h3>
-        <div class="form-group">
-            <label>股票代码</label>
-            <input type="text" id="inputCode" placeholder="如：600519" maxlength="6">
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label>买入价格</label>
-                <input type="number" id="inputPrice" placeholder="0.00" step="0.01">
-            </div>
-            <div class="form-group">
-                <label>持仓数量</label>
-                <input type="number" id="inputShares" placeholder="100" step="100">
-            </div>
-        </div>
-        <div class="form-group">
-            <label>买入日期</label>
-            <input type="date" id="inputDate">
-        </div>
-        <div class="modal-actions">
-            <button class="btn" onclick="closeAddModal()">取消</button>
-            <button class="btn btn-primary" onclick="addPosition()">确认添加</button>
-        </div>
-    </div>
-</div>
-
-<div class="toast-container" id="toastContainer"></div>
-
-<script>
-const STORAGE_KEY = 'astock_positions';
-const TRADE_KEY = 'astock_trades';
-const CASH_KEY = 'astock_cash';
-const INITIAL_CASH = 100000;
-
-let positions = [];
-let trades = [];
-let cash = INITIAL_CASH;
-let priceCache = {};
-
-function loadData() {
-    try {
-        positions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        trades = JSON.parse(localStorage.getItem(TRADE_KEY)) || [];
-        cash = parseFloat(localStorage.getItem(CASH_KEY)) || INITIAL_CASH;
-    } catch(e) { positions = []; trades = []; cash = INITIAL_CASH; }
-}
-
-function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
-    localStorage.setItem(TRADE_KEY, JSON.stringify(trades));
-    localStorage.setItem(CASH_KEY, cash.toString());
-}
-
-
-function openAddModal() {
-    document.getElementById('addModal').classList.add('active');
-    document.getElementById('inputCode').value = '';
-    document.getElementById('inputPrice').value = '';
-    document.getElementById('inputShares').value = '';
-    document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
-    document.getElementById('inputCode').focus();
-}
-
-function closeAddModal() {
-    document.getElementById('addModal').classList.remove('active');
-}
-
-function addPosition() {
-    const code = document.getElementById('inputCode').value.trim();
-    const price = parseFloat(document.getElementById('inputPrice').value);
-    const shares = parseInt(document.getElementById('inputShares').value);
-    const date = document.getElementById('inputDate').value;
-
-    if (!code || code.length !== 6) { showToast('请输入6位股票代码', 'error'); return; }
-    if (!price || price <= 0) { showToast('请输入有效价格', 'error'); return; }
-    if (!shares || shares <= 0) { showToast('请输入有效数量', 'error'); return; }
-
-    const cost = price * shares;
-    if (cost > cash) { showToast('可用资金不足', 'error'); return; }
-
-    const existing = positions.find(p => p.code === code);
-    if (existing) {
-        const totalCost = existing.cost * existing.shares + cost;
-        const totalShares = existing.shares + shares;
-        existing.cost = totalCost / totalShares;
-        existing.shares = totalShares;
-    } else {
-        positions.push({ code, name: code, cost, shares, date });
-    }
-
-    cash -= cost;
-    trades.unshift({ time: new Date().toLocaleString(), code, name: code, type: 'buy', price, shares, amount: cost, date });
-
-    saveData();
-    closeAddModal();
-    fetchStockName(code);
-    render();
-    showToast('持仓添加成功');
-}
-
-async function sellPosition(code) {
-    const pos = positions.find(p => p.code === code);
-    if (!pos) return;
-    const __cur = priceCache[code] || pos.cost;
-    const __dlg = await appDialog({
-        title: '卖出 ' + pos.name,
-        msg: '持仓 ' + pos.shares + ' 股 · 成本 ' + pos.cost.toFixed(2) +
-             '\n现价 ' + __cur.toFixed(2) + ' · 市值 ' + (__cur * pos.shares).toFixed(0),
-        input: true, quick: true, max: pos.shares,
-        value: String(pos.shares), okText: '确认卖出'
-    });
-    if (!__dlg.ok) return;
-    const sellShares = parseInt(__dlg.value);
-    if (!sellShares || sellShares <= 0) return;
-    if (sellShares > pos.shares) { showToast('卖出数量超过持仓', 'error'); return; }
-
-    const sellPrice = priceCache[code] || pos.cost;
-    const amount = sellPrice * sellShares;
-    const pnl = (sellPrice - pos.cost) * sellShares;
-
-    cash += amount;
-    pos.shares -= sellShares;
-    if (pos.shares <= 0) {
-        positions = positions.filter(p => p.code !== code);
-    }
-
-    trades.unshift({ time: new Date().toLocaleString(), code, name: pos.name, type: 'sell', price: sellPrice, shares: sellShares, amount, pnl });
-    saveData();
-    render();
-    showToast(`卖出成功，盈亏: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}`);
-}
-
-async function deletePosition(code) {
-    if (!(await appConfirm('删除持仓', '确定删除该持仓记录吗？（不影响资金）', true))) return;
-    positions = positions.filter(p => p.code !== code);
-    saveData();
-    render();
-    showToast('已删除');
-}
-
-async function fetchStockName(code) {
-    try {
-        const rows = await AST.fetchQuotes([code]);
-        const q = rows && rows[0];
-        if (q && q.name) {
-            const pos = positions.find(p => p.code === code);
-            if (pos) { pos.name = q.name; saveData(); render(); }
-            const trade = trades.find(t => t.code === code);
-            if (trade && trade.name === code) { trade.name = q.name; saveData(); }
-        }
-    } catch(e) {}
-}
-
-async function fetchPrices() {
-    if (positions.length === 0) return;
-    try {
-        const rows = await AST.fetchQuotes(positions.map(p => p.code));
-        (rows || []).forEach(q => {
-            if (!q || !q.code) return;
-            priceCache[q.code] = q.price;
-            const pos = positions.find(p => p.code === q.code);
-            if (pos && q.name) { pos.name = q.name; }
-        });
-        saveData();
-    } catch(e) { console.error('行情获取失败', e); }
-}
-
-function showToast(msg, type) {
-    const box = document.getElementById('toastContainer');
-    if (!box) { return; }
-    const el = document.createElement('div');
-    el.className = 'toast' + (type ? ' ' + type : '');
-    el.textContent = msg;
-    box.appendChild(el);
-    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2400);
-}
-
-async function refreshPrices() {
-    document.getElementById('updateTime').textContent = '更新中...';
-    await fetchPrices();
-    render();
-    document.getElementById('updateTime').textContent = '更新于 ' + new Date().toLocaleTimeString();
-    showToast('行情已刷新');
-}
-
-function render() {
-    let marketValue = 0, totalCost = 0, floatPnl = 0;
-    const pieData = [], profitData = [];
-
-    positions.forEach(pos => {
-        const price = priceCache[pos.code] || pos.cost;
-        const value = price * pos.shares;
-        const cost = pos.cost * pos.shares;
-        const pnl = value - cost;
-        marketValue += value;
-        totalCost += cost;
-        floatPnl += pnl;
-        pieData.push({ name: pos.name, value });
-        profitData.push({ name: pos.name, value: (pnl / cost * 100) });
-    });
-
-    const totalAsset = cash + marketValue;
-    const totalPnl = totalAsset - INITIAL_CASH;
-    const pnlPercent = (totalPnl / INITIAL_CASH * 100);
-
-    document.getElementById('totalAsset').textContent = '¥' + totalAsset.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('totalChange').textContent = `${totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)} (${pnlPercent >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%)`;
-    document.getElementById('totalChange').className = 'change ' + (totalPnl >= 0 ? 'up' : 'down');
-    document.getElementById('cash').textContent = '¥' + cash.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('marketValue').textContent = '¥' + marketValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('totalCost').textContent = '¥' + totalCost.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    document.getElementById('floatPnl').textContent = `${floatPnl >= 0 ? '+' : ''}¥${floatPnl.toFixed(2)}`;
-    document.getElementById('floatPnl').className = 'value ' + (floatPnl >= 0 ? 'up' : 'down');
-    document.getElementById('positionCount').textContent = positions.length + ' 只';
-    document.getElementById('positionRatio').textContent = marketValue > 0 ? (marketValue / totalAsset * 100).toFixed(1) + '%' : '0%';
-
-    const realizedPnl = trades.filter(t => t.type === 'sell').reduce((sum, t) => sum + (t.pnl || 0), 0);
-    document.getElementById('realizedPnl').textContent = `${realizedPnl >= 0 ? '+' : ''}¥${realizedPnl.toFixed(2)}`;
-    document.getElementById('realizedPnl').className = 'value ' + (realizedPnl >= 0 ? 'up' : 'down');
-    document.getElementById('todayPnl').textContent = '--';
-
-    document.getElementById('posCount').textContent = positions.length;
-    document.getElementById('tradeCount').textContent = trades.length;
-
-    const tbody = document.getElementById('positionBody');
-    const empty = document.getElementById('positionEmpty');
-    if (positions.length === 0) {
-        tbody.innerHTML = '';
-        empty.style.display = 'block';
-        document.getElementById('positionTable').style.display = 'none';
-    } else {
-        empty.style.display = 'none';
-        document.getElementById('positionTable').style.display = 'table';
-        tbody.innerHTML = positions.map(pos => {
-            const price = priceCache[pos.code] || pos.cost;
-            const value = price * pos.shares;
-            const cost = pos.cost * pos.shares;
-            const pnl = value - cost;
-            const pnlPct = cost > 0 ? (pnl / cost * 100) : 0;
-            const cls = pnl >= 0 ? 'up' : 'down';
-            return `<tr>
-                <td class="code">${pos.code}</td>
-                <td class="name">${pos.name}</td>
-                <td class="num">${pos.shares}</td>
-                <td class="num">${pos.cost.toFixed(2)}</td>
-                <td class="num">${price.toFixed(2)}</td>
-                <td class="num">${value.toFixed(2)}</td>
-                <td class="num ${cls}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
-                <td class="num ${cls}">${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%</td>
-                <td class="num">
-                    <button class="btn" style="padding:4px 10px;font-size:12px" onclick="sellPosition('${pos.code}')">卖出</button>
-                    <button class="btn btn-danger" style="padding:4px 10px;font-size:12px" onclick="deletePosition('${pos.code}')">删除</button>
-                </td>
-            </tr>`;
-        }).join('');
-    }
-
-    const tradeBody = document.getElementById('tradeBody');
-    const tradeEmpty = document.getElementById('tradeEmpty');
-    if (trades.length === 0) {
-        tradeBody.innerHTML = '';
-        tradeEmpty.style.display = 'block';
-        document.getElementById('tradeTable').style.display = 'none';
-    } else {
-        tradeEmpty.style.display = 'none';
-        document.getElementById('tradeTable').style.display = 'table';
-        tradeBody.innerHTML = trades.map(t => {
-            const tagCls = t.type === 'buy' ? 'buy' : 'sell';
-            const tagText = t.type === 'buy' ? '买入' : '卖出';
-            return `<tr>
-                <td style="font-size:12px;color:var(--text-sec)">${t.time}</td>
-                <td class="code">${t.code}</td>
-                <td class="name">${t.name}</td>
-                <td><span class="trade-tag ${tagCls}" style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:${t.type==='buy'?'rgba(255,77,79,0.15)':'rgba(82,196,26,0.12)'};color:${t.type==='buy'?'var(--up)':'var(--down)'}">${tagText}</span></td>
-                <td class="num">${t.price.toFixed(2)}</td>
-                <td class="num">${t.shares}</td>
-                <td class="num">${t.amount.toFixed(2)}</td>
-            </tr>`;
-        }).join('');
-    }
-
-    drawPieChart(pieData);
-    drawProfitChart(profitData);
-}
-
-function drawPieChart(data) {
-    const canvas = document.getElementById('pieChart');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width = canvas.offsetWidth * 2;
-    const H = canvas.height = 200 * 2;
-    ctx.scale(2, 2);
-    ctx.clearRect(0, 0, W/2, H/2);
-
-    if (data.length === 0) {
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('暂无持仓数据', W/4, H/4);
-        return;
-    }
-
-    const total = data.reduce((s, d) => s + d.value, 0);
-    const colors = ['#6366f1', '#ff4d4f', '#52c41a', '#faad14', '#13c2c2', '#722ed1', '#eb2f96', '#fa8c16'];
-    const cx = W/4, cy = H/4, r = 70, rInner = 40;
-    let startAngle = -Math.PI / 2;
-
-    data.forEach((d, i) => {
-        const angle = (d.value / total) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, startAngle, startAngle + angle);
-        ctx.arc(cx, cy, rInner, startAngle + angle, startAngle, true);
-        ctx.closePath();
-        ctx.fillStyle = colors[i % colors.length];
-        ctx.fill();
-        startAngle += angle;
-    });
-
-    ctx.fillStyle = '#e0e6ed';
-    ctx.font = 'bold 16px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('¥' + (total/10000).toFixed(2) + '万', cx, cy + 5);
-    ctx.fillStyle = '#8b95a7';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('总市值', cx, cy + 22);
-}
-
-function drawProfitChart(data) {
-    const canvas = document.getElementById('profitChart');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width = canvas.offsetWidth * 2;
-    const H = canvas.height = 200 * 2;
-    ctx.scale(2, 2);
-    ctx.clearRect(0, 0, W/2, H/2);
-
-    if (data.length === 0) {
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('暂无盈亏数据', W/4, H/4);
-        return;
-    }
-
-    const maxVal = Math.max(...data.map(d => Math.abs(d.value)), 1);
-    const barW = Math.min(40, (W/2 - 40) / data.length - 10);
-    const startX = 20;
-    const zeroY = H/4 - 30;
-    const scale = (H/4 - 50) / maxVal;
-
-    ctx.strokeStyle = '#2a3142';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, zeroY);
-    ctx.lineTo(W/2, zeroY);
-    ctx.stroke();
-
-    data.forEach((d, i) => {
-        const x = startX + i * (barW + 10) + barW/2;
-        const h = Math.abs(d.value) * scale;
-        const y = d.value >= 0 ? zeroY - h : zeroY;
-        ctx.fillStyle = d.value >= 0 ? '#ff4d4f' : '#52c41a';
-        ctx.fillRect(x - barW/2, y, barW, h);
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(d.name.substring(0,4), x, H/4 - 8);
-    });
-}
-
-document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        this.classList.add('active');
-        document.getElementById('tab-' + this.dataset.tab).classList.add('active');
-    });
-});
-
-document.getElementById('addModal').addEventListener('click', function(e) {
-    if (e.target === this) closeAddModal();
-});
-
-loadData();
-render();
-refreshPrices();
-setInterval(refreshPrices, 30000);
-</script>
-
-<!-- 移动端底部导航 -->
-<div class="mobile-bottom-nav">
-  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
-  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
-  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
-  <a class="mobile-nav-item active" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
-  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
-</div>
-<script>
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  var nav = document.querySelector('.mobile-bottom-nav');
-  if (nav) nav.style.display = 'flex';
-  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
-}
-</script>
-
-
-<script>
-/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
-(function () {
-  var busy = false;
-  function __wtRun() { if (typeof wrapTables === 'function') wrapTables(); }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', __wtRun);
-  } else {
-    setTimeout(__wtRun, 0);
-  }
-  window.addEventListener('resize', __wtRun);
-  try {
-    new MutationObserver(function () {
-      clearTimeout(window.__mtsTimer);
-      window.__mtsTimer = setTimeout(__wtRun, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) {}
-})();
-</script>
-
-
-<!-- ===== APP DIALOG (P4.3) ===== -->
-<style>
-.ad-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;opacity:0;pointer-events:none;transition:opacity .2s}
-.ad-overlay.show{opacity:1;pointer-events:auto}
-.ad-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);width:100%;max-width:520px;background:var(--card,#1a1f2e);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));z-index:9001;transition:transform .26s ease;box-sizing:border-box;border-top:1px solid var(--border,#2a3142)}
-.ad-sheet.show{transform:translateX(-50%) translateY(0)}
-.ad-title{font-size:16px;font-weight:600;color:var(--text,#e0e6ed);margin-bottom:8px}
-.ad-msg{font-size:13px;line-height:1.7;color:#8b98ad;white-space:pre-line;margin-bottom:14px}
-.ad-input{display:none;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border,#2a3142);background:#11151c;color:#fff;font-size:16px;margin-bottom:12px}
-.ad-quick{display:none;gap:8px;margin-bottom:14px}
-.ad-quick button{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--border,#2a3142);background:transparent;color:#9fb4d0;font-size:13px}
-.ad-btns{display:flex;gap:10px}
-.ad-btns button{flex:1;min-height:46px;border-radius:11px;border:none;font-size:15px;font-weight:600}
-.ad-cancel{background:#20283a;color:#9fb4d0}
-.ad-ok{background:var(--accent,#6366f1);color:#fff}
-</style>
-<div class="ad-overlay" id="adOverlay"></div>
-<div class="ad-sheet" id="adSheet">
-  <div class="ad-title" id="adTitle"></div>
-  <div class="ad-msg" id="adMsg"></div>
-  <input class="ad-input" id="adInput" type="number" step="1">
-  <div class="ad-quick" id="adQuick">
-    <button type="button" onclick="__adQuick(0.25)">1/4</button>
-    <button type="button" onclick="__adQuick(0.5)">1/2</button>
-    <button type="button" onclick="__adQuick(1)">全部</button>
-  </div>
-  <div class="ad-btns">
-    <button class="ad-cancel" onclick="__adClose(false)">取消</button>
-    <button class="ad-ok" id="adOkBtn" onclick="__adClose(true)">确定</button>
-  </div>
-</div>
-<script>
-var __adRes = null, __adMax = 0;
-function appDialog(opt) {
-  return new Promise(function (resolve) {
-    __adRes = resolve;
-    document.getElementById('adTitle').textContent = opt.title || '';
-    document.getElementById('adMsg').textContent = opt.msg || '';
-    var inp = document.getElementById('adInput');
-    var q = document.getElementById('adQuick');
-    __adMax = opt.max || 0;
-    inp.style.display = opt.input ? 'block' : 'none';
-    inp.value = opt.value || '';
-    q.style.display = (opt.input && opt.quick) ? 'flex' : 'none';
-    var ok = document.getElementById('adOkBtn');
-    ok.textContent = opt.okText || '确定';
-    ok.style.background = opt.danger ? '#e5484d' : '';
-    document.getElementById('adOverlay').classList.add('show');
-    document.getElementById('adSheet').classList.add('show');
-  });
-}
-function __adQuick(ratio) {
-  var inp = document.getElementById('adInput');
-  if (__adMax) inp.value = String(Math.floor(__adMax * ratio));
-}
-function __adClose(ok) {
-  var inp = document.getElementById('adInput');
-  var isInput = inp.style.display !== 'none';
-  document.getElementById('adOverlay').classList.remove('show');
-  document.getElementById('adSheet').classList.remove('show');
-  var r = __adRes; __adRes = null;
-  if (r) r({ ok: ok, value: isInput ? inp.value : null });
-}
-function appConfirm(title, msg, danger) {
-  return appDialog({ title: title, msg: msg, danger: danger })
-    .then(function (r) { return !!r.ok; });
-}
-</script>
-
-<!-- Copyright -->
-<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.2 · © 2026 Moses 版权所有<br>
-  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
-</div>
-
 <!-- AST_COMMON_START -->
 <script>
 /* AST 公共层 - 单一实现，构建时内联进各页面（保持单文件打开即用） */
@@ -1717,5 +1129,594 @@ function appConfirm(title, msg, danger) {
 })(window);
 </script>
 <!-- AST_COMMON_END -->
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>持仓管理 <span class="sub">实时盈亏 · 交易记录</span></h1>
+        </div>
+        <div class="header-right">
+            <span id="updateTime" style="font-size:12px;color:var(--text-sec)">更新中...</span>
+            <button class="btn" onclick="refreshPrices()">🔄 刷新行情</button>
+            <button class="btn btn-primary" onclick="openAddModal()">➕ 添加持仓</button>
+        </div>
+    </div>
+
+    <div class="asset-overview">
+        <div class="asset-main">
+            <div class="asset-total">
+                <div class="label">总资产</div>
+                <div class="value" id="totalAsset">¥0.00</div>
+                <div class="change" id="totalChange">--</div>
+            </div>
+        </div>
+        <div class="asset-details">
+            <div class="asset-item"><div class="label">可用资金</div><div class="value" id="cash">¥100,000.00</div></div>
+            <div class="asset-item"><div class="label">持仓市值</div><div class="value" id="marketValue">¥0.00</div></div>
+            <div class="asset-item"><div class="label">持仓成本</div><div class="value" id="totalCost">¥0.00</div></div>
+            <div class="asset-item"><div class="label">浮动盈亏</div><div class="value" id="floatPnl">--</div></div>
+            <div class="asset-item"><div class="label">已实现盈亏</div><div class="value" id="realizedPnl">¥0.00</div></div>
+            <div class="asset-item"><div class="label">持仓只数</div><div class="value" id="positionCount">0 只</div></div>
+            <div class="asset-item"><div class="label">今日盈亏</div><div class="value" id="todayPnl">--</div></div>
+            <div class="asset-item"><div class="label">仓位</div><div class="value" id="positionRatio">0%</div></div>
+        </div>
+    </div>
+
+    <div class="chart-row">
+        <div class="chart-card">
+            <h3>持仓分布（市值）</h3>
+            <canvas id="pieChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>个股盈亏</h3>
+            <canvas id="profitChart"></canvas>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="positions">当前持仓 (<span id="posCount">0</span>)</button>
+        <button class="tab-btn" data-tab="trades">交易记录 (<span id="tradeCount">0</span>)</button>
+    </div>
+
+    <div class="tab-content active" id="tab-positions">
+        <table id="positionTable">
+            <thead>
+                <tr>
+                    <th>代码</th><th>名称</th><th class="num">持仓</th><th class="num">成本价</th>
+                    <th class="num">现价</th><th class="num">市值</th><th class="num">盈亏</th>
+                    <th class="num">盈亏%</th><th class="num">操作</th>
+                </tr>
+            </thead>
+            <tbody id="positionBody"></tbody>
+                </table>
+                <div class="mobile-positions" id="mobilePositions"></div>
+        </table>
+        <div class="empty-state" id="positionEmpty" style="display:none">
+            <div class="icon">📊</div>
+            <div class="text">暂无持仓</div>
+            <div class="hint">点击右上角"添加持仓"开始跟踪</div>
+            <button class="btn btn-primary" onclick="openAddModal()">添加持仓</button>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-trades">
+        <table id="tradeTable">
+            <thead>
+                <tr><th>时间</th><th>代码</th><th>名称</th><th>类型</th><th class="num">价格</th><th class="num">数量</th><th class="num">金额</th></tr>
+            </thead>
+            <tbody id="tradeBody"></tbody>
+        </table>
+        <div class="empty-state" id="tradeEmpty" style="display:none">
+            <div class="icon">📝</div>
+            <div class="text">暂无交易记录</div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <h3>添加持仓</h3>
+        <div class="form-group">
+            <label>股票代码</label>
+            <input type="text" id="inputCode" placeholder="如：600519" maxlength="6">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>买入价格</label>
+                <input type="number" id="inputPrice" placeholder="0.00" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>持仓数量</label>
+                <input type="number" id="inputShares" placeholder="100" step="100">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>买入日期</label>
+            <input type="date" id="inputDate">
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeAddModal()">取消</button>
+            <button class="btn btn-primary" onclick="addPosition()">确认添加</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const STORAGE_KEY = 'astock_positions';
+const TRADE_KEY = 'astock_trades';
+const CASH_KEY = 'astock_cash';
+const INITIAL_CASH = 100000;
+
+let positions = [];
+let trades = [];
+let cash = INITIAL_CASH;
+let priceCache = {};
+
+function loadData() {
+    try {
+        positions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        trades = JSON.parse(localStorage.getItem(TRADE_KEY)) || [];
+        cash = parseFloat(localStorage.getItem(CASH_KEY)) || INITIAL_CASH;
+    } catch(e) { positions = []; trades = []; cash = INITIAL_CASH; }
+}
+
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+    localStorage.setItem(TRADE_KEY, JSON.stringify(trades));
+    localStorage.setItem(CASH_KEY, cash.toString());
+}
+
+
+function openAddModal() {
+    document.getElementById('addModal').classList.add('active');
+    document.getElementById('inputCode').value = '';
+    document.getElementById('inputPrice').value = '';
+    document.getElementById('inputShares').value = '';
+    document.getElementById('inputDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('inputCode').focus();
+}
+
+function closeAddModal() {
+    document.getElementById('addModal').classList.remove('active');
+}
+
+function addPosition() {
+    const code = document.getElementById('inputCode').value.trim();
+    const price = parseFloat(document.getElementById('inputPrice').value);
+    const shares = parseInt(document.getElementById('inputShares').value);
+    const date = document.getElementById('inputDate').value;
+
+    if (!code || code.length !== 6) { showToast('请输入6位股票代码', 'error'); return; }
+    if (!price || price <= 0) { showToast('请输入有效价格', 'error'); return; }
+    if (!shares || shares <= 0) { showToast('请输入有效数量', 'error'); return; }
+
+    const cost = price * shares;
+    if (cost > cash) { showToast('可用资金不足', 'error'); return; }
+
+    const existing = positions.find(p => p.code === code);
+    if (existing) {
+        const totalCost = existing.cost * existing.shares + cost;
+        const totalShares = existing.shares + shares;
+        existing.cost = totalCost / totalShares;
+        existing.shares = totalShares;
+    } else {
+        positions.push({ code, name: code, cost, shares, date });
+    }
+
+    cash -= cost;
+    trades.unshift({ time: new Date().toLocaleString(), code, name: code, type: 'buy', price, shares, amount: cost, date });
+
+    saveData();
+    closeAddModal();
+    fetchStockName(code);
+    render();
+    showToast('持仓添加成功');
+}
+
+async function sellPosition(code) {
+    const pos = positions.find(p => p.code === code);
+    if (!pos) return;
+    const __cur = priceCache[code] || pos.cost;
+    const __dlg = await appDialog({
+        title: '卖出 ' + pos.name,
+        msg: '持仓 ' + pos.shares + ' 股 · 成本 ' + pos.cost.toFixed(2) +
+             '\n现价 ' + __cur.toFixed(2) + ' · 市值 ' + (__cur * pos.shares).toFixed(0),
+        input: true, quick: true, max: pos.shares,
+        value: String(pos.shares), okText: '确认卖出'
+    });
+    if (!__dlg.ok) return;
+    const sellShares = parseInt(__dlg.value);
+    if (!sellShares || sellShares <= 0) return;
+    if (sellShares > pos.shares) { showToast('卖出数量超过持仓', 'error'); return; }
+
+    const sellPrice = priceCache[code] || pos.cost;
+    const amount = sellPrice * sellShares;
+    const pnl = (sellPrice - pos.cost) * sellShares;
+
+    cash += amount;
+    pos.shares -= sellShares;
+    if (pos.shares <= 0) {
+        positions = positions.filter(p => p.code !== code);
+    }
+
+    trades.unshift({ time: new Date().toLocaleString(), code, name: pos.name, type: 'sell', price: sellPrice, shares: sellShares, amount, pnl });
+    saveData();
+    render();
+    showToast(`卖出成功，盈亏: ${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}`);
+}
+
+async function deletePosition(code) {
+    if (!(await appConfirm('删除持仓', '确定删除该持仓记录吗？（不影响资金）', true))) return;
+    positions = positions.filter(p => p.code !== code);
+    saveData();
+    render();
+    showToast('已删除');
+}
+
+async function fetchStockName(code) {
+    try {
+        const rows = await AST.fetchQuotes([code]);
+        const q = rows && rows[0];
+        if (q && q.name) {
+            const pos = positions.find(p => p.code === code);
+            if (pos) { pos.name = q.name; saveData(); render(); }
+            const trade = trades.find(t => t.code === code);
+            if (trade && trade.name === code) { trade.name = q.name; saveData(); }
+        }
+    } catch(e) {}
+}
+
+async function fetchPrices() {
+    if (positions.length === 0) return;
+    try {
+        const rows = await AST.fetchQuotes(positions.map(p => p.code));
+        (rows || []).forEach(q => {
+            if (!q || !q.code) return;
+            priceCache[q.code] = q.price;
+            const pos = positions.find(p => p.code === q.code);
+            if (pos && q.name) { pos.name = q.name; }
+        });
+        saveData();
+    } catch(e) { console.error('行情获取失败', e); }
+}
+
+function showToast(msg, type) {
+    const box = document.getElementById('toastContainer');
+    if (!box) { return; }
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2400);
+}
+
+async function refreshPrices() {
+    document.getElementById('updateTime').textContent = '更新中...';
+    await fetchPrices();
+    render();
+    document.getElementById('updateTime').textContent = '更新于 ' + new Date().toLocaleTimeString();
+    showToast('行情已刷新');
+}
+
+function render() {
+    let marketValue = 0, totalCost = 0, floatPnl = 0;
+    const pieData = [], profitData = [];
+
+    positions.forEach(pos => {
+        const price = priceCache[pos.code] || pos.cost;
+        const value = price * pos.shares;
+        const cost = pos.cost * pos.shares;
+        const pnl = value - cost;
+        marketValue += value;
+        totalCost += cost;
+        floatPnl += pnl;
+        pieData.push({ name: pos.name, value });
+        profitData.push({ name: pos.name, value: (pnl / cost * 100) });
+    });
+
+    const totalAsset = cash + marketValue;
+    const totalPnl = totalAsset - INITIAL_CASH;
+    const pnlPercent = (totalPnl / INITIAL_CASH * 100);
+
+    document.getElementById('totalAsset').textContent = '¥' + totalAsset.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('totalChange').textContent = `${totalPnl >= 0 ? '+' : ''}${totalPnl.toFixed(2)} (${pnlPercent >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%)`;
+    document.getElementById('totalChange').className = 'change ' + (totalPnl >= 0 ? 'up' : 'down');
+    document.getElementById('cash').textContent = '¥' + cash.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('marketValue').textContent = '¥' + marketValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('totalCost').textContent = '¥' + totalCost.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('floatPnl').textContent = `${floatPnl >= 0 ? '+' : ''}¥${floatPnl.toFixed(2)}`;
+    document.getElementById('floatPnl').className = 'value ' + (floatPnl >= 0 ? 'up' : 'down');
+    document.getElementById('positionCount').textContent = positions.length + ' 只';
+    document.getElementById('positionRatio').textContent = marketValue > 0 ? (marketValue / totalAsset * 100).toFixed(1) + '%' : '0%';
+
+    const realizedPnl = trades.filter(t => t.type === 'sell').reduce((sum, t) => sum + (t.pnl || 0), 0);
+    document.getElementById('realizedPnl').textContent = `${realizedPnl >= 0 ? '+' : ''}¥${realizedPnl.toFixed(2)}`;
+    document.getElementById('realizedPnl').className = 'value ' + (realizedPnl >= 0 ? 'up' : 'down');
+    document.getElementById('todayPnl').textContent = '--';
+
+    document.getElementById('posCount').textContent = positions.length;
+    document.getElementById('tradeCount').textContent = trades.length;
+
+    const tbody = document.getElementById('positionBody');
+    const empty = document.getElementById('positionEmpty');
+    if (positions.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        document.getElementById('positionTable').style.display = 'none';
+    } else {
+        empty.style.display = 'none';
+        document.getElementById('positionTable').style.display = 'table';
+        tbody.innerHTML = positions.map(pos => {
+            const price = priceCache[pos.code] || pos.cost;
+            const value = price * pos.shares;
+            const cost = pos.cost * pos.shares;
+            const pnl = value - cost;
+            const pnlPct = cost > 0 ? (pnl / cost * 100) : 0;
+            const cls = pnl >= 0 ? 'up' : 'down';
+            return `<tr>
+                <td class="code">${pos.code}</td>
+                <td class="name">${pos.name}</td>
+                <td class="num">${pos.shares}</td>
+                <td class="num">${pos.cost.toFixed(2)}</td>
+                <td class="num">${price.toFixed(2)}</td>
+                <td class="num">${value.toFixed(2)}</td>
+                <td class="num ${cls}">${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)}</td>
+                <td class="num ${cls}">${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%</td>
+                <td class="num">
+                    <button class="btn" style="padding:4px 10px;font-size:12px" onclick="sellPosition('${pos.code}')">卖出</button>
+                    <button class="btn btn-danger" style="padding:4px 10px;font-size:12px" onclick="deletePosition('${pos.code}')">删除</button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    const tradeBody = document.getElementById('tradeBody');
+    const tradeEmpty = document.getElementById('tradeEmpty');
+    if (trades.length === 0) {
+        tradeBody.innerHTML = '';
+        tradeEmpty.style.display = 'block';
+        document.getElementById('tradeTable').style.display = 'none';
+    } else {
+        tradeEmpty.style.display = 'none';
+        document.getElementById('tradeTable').style.display = 'table';
+        tradeBody.innerHTML = trades.map(t => {
+            const tagCls = t.type === 'buy' ? 'buy' : 'sell';
+            const tagText = t.type === 'buy' ? '买入' : '卖出';
+            return `<tr>
+                <td style="font-size:12px;color:var(--text-sec)">${t.time}</td>
+                <td class="code">${t.code}</td>
+                <td class="name">${t.name}</td>
+                <td><span class="trade-tag ${tagCls}" style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;background:${t.type==='buy'?'rgba(255,77,79,0.15)':'rgba(82,196,26,0.12)'};color:${t.type==='buy'?'var(--up)':'var(--down)'}">${tagText}</span></td>
+                <td class="num">${t.price.toFixed(2)}</td>
+                <td class="num">${t.shares}</td>
+                <td class="num">${t.amount.toFixed(2)}</td>
+            </tr>`;
+        }).join('');
+    }
+
+    drawPieChart(pieData);
+    drawProfitChart(profitData);
+}
+
+function drawPieChart(data) {
+    const canvas = document.getElementById('pieChart');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth * 2;
+    const H = canvas.height = 200 * 2;
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, W/2, H/2);
+
+    if (data.length === 0) {
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无持仓数据', W/4, H/4);
+        return;
+    }
+
+    const total = data.reduce((s, d) => s + d.value, 0);
+    const colors = ['#6366f1', '#ff4d4f', '#52c41a', '#faad14', '#13c2c2', '#722ed1', '#eb2f96', '#fa8c16'];
+    const cx = W/4, cy = H/4, r = 70, rInner = 40;
+    let startAngle = -Math.PI / 2;
+
+    data.forEach((d, i) => {
+        const angle = (d.value / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, startAngle, startAngle + angle);
+        ctx.arc(cx, cy, rInner, startAngle + angle, startAngle, true);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        startAngle += angle;
+    });
+
+    ctx.fillStyle = '#e0e6ed';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('¥' + (total/10000).toFixed(2) + '万', cx, cy + 5);
+    ctx.fillStyle = '#8b95a7';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('总市值', cx, cy + 22);
+}
+
+function drawProfitChart(data) {
+    const canvas = document.getElementById('profitChart');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth * 2;
+    const H = canvas.height = 200 * 2;
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, W/2, H/2);
+
+    if (data.length === 0) {
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无盈亏数据', W/4, H/4);
+        return;
+    }
+
+    const maxVal = Math.max(...data.map(d => Math.abs(d.value)), 1);
+    const barW = Math.min(40, (W/2 - 40) / data.length - 10);
+    const startX = 20;
+    const zeroY = H/4 - 30;
+    const scale = (H/4 - 50) / maxVal;
+
+    ctx.strokeStyle = '#2a3142';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, zeroY);
+    ctx.lineTo(W/2, zeroY);
+    ctx.stroke();
+
+    data.forEach((d, i) => {
+        const x = startX + i * (barW + 10) + barW/2;
+        const h = Math.abs(d.value) * scale;
+        const y = d.value >= 0 ? zeroY - h : zeroY;
+        ctx.fillStyle = d.value >= 0 ? '#ff4d4f' : '#52c41a';
+        ctx.fillRect(x - barW/2, y, barW, h);
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(d.name.substring(0,4), x, H/4 - 8);
+    });
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+    });
+});
+
+document.getElementById('addModal').addEventListener('click', function(e) {
+    if (e.target === this) closeAddModal();
+});
+
+loadData();
+render();
+refreshPrices();
+setInterval(refreshPrices, 30000);
+</script>
+
+<!-- 移动端底部导航 -->
+<div class="mobile-bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item active" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
+</div>
+<script>
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  var nav = document.querySelector('.mobile-bottom-nav');
+  if (nav) nav.style.display = 'flex';
+  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
+}
+</script>
+
+
+<script>
+/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
+(function () {
+  var busy = false;
+  function __wtRun() { if (typeof wrapTables === 'function') wrapTables(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', __wtRun);
+  } else {
+    setTimeout(__wtRun, 0);
+  }
+  window.addEventListener('resize', __wtRun);
+  try {
+    new MutationObserver(function () {
+      clearTimeout(window.__mtsTimer);
+      window.__mtsTimer = setTimeout(__wtRun, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+</script>
+
+
+<!-- ===== APP DIALOG (P4.3) ===== -->
+<style>
+.ad-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;opacity:0;pointer-events:none;transition:opacity .2s}
+.ad-overlay.show{opacity:1;pointer-events:auto}
+.ad-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);width:100%;max-width:520px;background:var(--card,#1a1f2e);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));z-index:9001;transition:transform .26s ease;box-sizing:border-box;border-top:1px solid var(--border,#2a3142)}
+.ad-sheet.show{transform:translateX(-50%) translateY(0)}
+.ad-title{font-size:16px;font-weight:600;color:var(--text,#e0e6ed);margin-bottom:8px}
+.ad-msg{font-size:13px;line-height:1.7;color:#8b98ad;white-space:pre-line;margin-bottom:14px}
+.ad-input{display:none;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border,#2a3142);background:#11151c;color:#fff;font-size:16px;margin-bottom:12px}
+.ad-quick{display:none;gap:8px;margin-bottom:14px}
+.ad-quick button{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--border,#2a3142);background:transparent;color:#9fb4d0;font-size:13px}
+.ad-btns{display:flex;gap:10px}
+.ad-btns button{flex:1;min-height:46px;border-radius:11px;border:none;font-size:15px;font-weight:600}
+.ad-cancel{background:#20283a;color:#9fb4d0}
+.ad-ok{background:var(--accent,#6366f1);color:#fff}
+</style>
+<div class="ad-overlay" id="adOverlay"></div>
+<div class="ad-sheet" id="adSheet">
+  <div class="ad-title" id="adTitle"></div>
+  <div class="ad-msg" id="adMsg"></div>
+  <input class="ad-input" id="adInput" type="number" step="1">
+  <div class="ad-quick" id="adQuick">
+    <button type="button" onclick="__adQuick(0.25)">1/4</button>
+    <button type="button" onclick="__adQuick(0.5)">1/2</button>
+    <button type="button" onclick="__adQuick(1)">全部</button>
+  </div>
+  <div class="ad-btns">
+    <button class="ad-cancel" onclick="__adClose(false)">取消</button>
+    <button class="ad-ok" id="adOkBtn" onclick="__adClose(true)">确定</button>
+  </div>
+</div>
+<script>
+var __adRes = null, __adMax = 0;
+function appDialog(opt) {
+  return new Promise(function (resolve) {
+    __adRes = resolve;
+    document.getElementById('adTitle').textContent = opt.title || '';
+    document.getElementById('adMsg').textContent = opt.msg || '';
+    var inp = document.getElementById('adInput');
+    var q = document.getElementById('adQuick');
+    __adMax = opt.max || 0;
+    inp.style.display = opt.input ? 'block' : 'none';
+    inp.value = opt.value || '';
+    q.style.display = (opt.input && opt.quick) ? 'flex' : 'none';
+    var ok = document.getElementById('adOkBtn');
+    ok.textContent = opt.okText || '确定';
+    ok.style.background = opt.danger ? '#e5484d' : '';
+    document.getElementById('adOverlay').classList.add('show');
+    document.getElementById('adSheet').classList.add('show');
+  });
+}
+function __adQuick(ratio) {
+  var inp = document.getElementById('adInput');
+  if (__adMax) inp.value = String(Math.floor(__adMax * ratio));
+}
+function __adClose(ok) {
+  var inp = document.getElementById('adInput');
+  var isInput = inp.style.display !== 'none';
+  document.getElementById('adOverlay').classList.remove('show');
+  document.getElementById('adSheet').classList.remove('show');
+  var r = __adRes; __adRes = null;
+  if (r) r({ ok: ok, value: isInput ? inp.value : null });
+}
+function appConfirm(title, msg, danger) {
+  return appDialog({ title: title, msg: msg, danger: danger })
+    .then(function (r) { return !!r.ok; });
+}
+</script>
+
+<!-- Copyright -->
+<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
+  v4.8.3 · © 2026 Moses 版权所有<br>
+  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
+</div>
+
+
 </body>
 </html>

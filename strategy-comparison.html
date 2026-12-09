@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.2';</script>
+<script>window.APP_VERSION = '4.8.3';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -113,333 +113,6 @@ body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
 
 </style>
 <!-- AST_STYLE_END -->
-</head>
-<body>
-<div class="bottom-nav">
-  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon">📊</span><span>看板</span></a>
-  <a class="mobile-nav-item" href="./stock-picker.html"><span class="icon">🎯</span><span>选股</span></a>
-  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span><span>行情</span></a>
-  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span><span>持仓</span></a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span><span>预警</span></a>
-  <a class="mobile-nav-item active" href="./mobile.html"><span class="icon">👤</span><span>我的</span></a>
-</div>
-<div class="container">
-  <a href="mobile.html" class="back-btn">← 返回首页</a>
-  <h1>📊 全策略资金曲线对比</h1>
-  <p class="subtitle">回测周期：365天 · 股票池：81只A股龙头 · 初始资金：¥100,000 · 数据来源：已验证回测结果</p>
-  
-  <div class="chart-container">
-    <div class="chart-title">资金曲线对比（基于回测结果生成）</div>
-    <div class="legend">
-      <div class="legend-item" onclick="toggleLine('五维共振')"><span class="legend-dot" style="background:#8b5cf6"></span>五维共振</div>
-      <div class="legend-item" onclick="toggleLine('趋势跟踪(MA10/30)')"><span class="legend-dot" style="background:#52c41a"></span>趋势跟踪(MA10/30)</div>
-      <div class="legend-item" onclick="toggleLine('买阴不买阳')"><span class="legend-dot" style="background:#1677ff"></span>买阴不买阳</div>
-      <div class="legend-item" onclick="toggleLine('智能混合(AND)')"><span class="legend-dot" style="background:#faad14"></span>智能混合(AND)</div>
-    </div>
-    <canvas id="chart"></canvas>
-  </div>
-  
-  <div class="strategy-grid">
-    <div class="strategy-card" style="border-left-color:#8b5cf6">
-      <div class="strategy-name" style="color:#8b5cf6">五维共振</div>
-      <div class="strategy-desc">基本面25%+估值面20%+资金面20%+技术面25%+风险面10%</div>
-      <div class="metrics">
-        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+20.97%</div></div>
-        <div><div class="metric-label">胜率</div><div class="metric-value">50.83%</div></div>
-        <div><div class="metric-label">交易次数</div><div class="metric-value">362</div></div>
-        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">10.66%</div></div>
-        <div><div class="metric-label">夏普比率</div><div class="metric-value">1.00</div></div>
-        <div><div class="metric-label">索提诺</div><div class="metric-value">1.66</div></div>
-        <div><div class="metric-label">卡尔玛</div><div class="metric-value">1.97</div></div>
-        <div><div class="metric-label">年化波动</div><div class="metric-value">19.1%</div></div>
-      </div>
-    </div>
-    <div class="strategy-card" style="border-left-color:#52c41a">
-      <div class="strategy-name" style="color:#52c41a">趋势跟踪(MA10/30)</div>
-      <div class="strategy-desc">MA10上穿MA30买入，下穿卖出，止损10%，持有30天</div>
-      <div class="metrics">
-        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+28.63%</div></div>
-        <div><div class="metric-label">胜率</div><div class="metric-value">43.56%</div></div>
-        <div><div class="metric-label">交易次数</div><div class="metric-value">101</div></div>
-        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">13.24%</div></div>
-        <div><div class="metric-label">夏普比率</div><div class="metric-value">1.12</div></div>
-        <div><div class="metric-label">索提诺</div><div class="metric-value">1.86</div></div>
-        <div><div class="metric-label">卡尔玛</div><div class="metric-value">2.16</div></div>
-        <div><div class="metric-label">年化波动</div><div class="metric-value">23.8%</div></div>
-      </div>
-    </div>
-    <div class="strategy-card" style="border-left-color:#1677ff">
-      <div class="strategy-name" style="color:#1677ff">买阴不买阳</div>
-      <div class="strategy-desc">7条件过滤，回调买入，止损5%，止盈15%</div>
-      <div class="metrics">
-        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+18.48%</div></div>
-        <div><div class="metric-label">胜率</div><div class="metric-value">48.61%</div></div>
-        <div><div class="metric-label">交易次数</div><div class="metric-value">323</div></div>
-        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">15.59%</div></div>
-        <div><div class="metric-label">夏普比率</div><div class="metric-value">0.80</div></div>
-        <div><div class="metric-label">索提诺</div><div class="metric-value">1.33</div></div>
-        <div><div class="metric-label">卡尔玛</div><div class="metric-value">1.19</div></div>
-        <div><div class="metric-label">年化波动</div><div class="metric-value">20.6%</div></div>
-      </div>
-    </div>
-    <div class="strategy-card" style="border-left-color:#faad14">
-      <div class="strategy-name" style="color:#faad14">智能混合(AND)</div>
-      <div class="strategy-desc">五维评分≥60 AND 趋势强度>0，条件过滤混合策略</div>
-      <div class="metrics">
-        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+2.05%</div></div>
-        <div><div class="metric-label">胜率</div><div class="metric-value">44.20%</div></div>
-        <div><div class="metric-label">交易次数</div><div class="metric-value">371</div></div>
-        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">18.25%</div></div>
-        <div><div class="metric-label">夏普比率</div><div class="metric-value">0.00</div></div>
-        <div><div class="metric-label">索提诺</div><div class="metric-value">0.00</div></div>
-        <div><div class="metric-label">卡尔玛</div><div class="metric-value">0.11</div></div>
-        <div><div class="metric-label">年化波动</div><div class="metric-value">22.2%</div></div>
-      </div>
-    </div>
-  </div>
-  
-  <div class="table-container">
-    <table>
-      <thead>
-        <tr><th>策略</th><th>交易</th><th>胜率</th><th>累计收益</th><th>最大回撤</th><th>夏普</th><th>索提诺</th><th>卡尔玛</th><th>评级</th></tr>
-      </thead>
-      <tbody>
-        <tr class="best"><td style="color:#52c41a;font-weight:600">趋势跟踪(MA10/30)</td><td>101</td><td>43.56%</td><td class="positive">+28.63%</td><td class="negative">13.24%</td><td>1.12</td><td>1.86</td><td>2.16</td><td>⭐⭐⭐ 优秀</td></tr>
-        <tr class=""><td style="color:#8b5cf6;font-weight:600">五维共振</td><td>362</td><td>50.83%</td><td class="positive">+20.97%</td><td class="negative">10.66%</td><td>1.00</td><td>1.66</td><td>1.97</td><td>⭐⭐ 良好</td></tr>
-        <tr class=""><td style="color:#1677ff;font-weight:600">买阴不买阳</td><td>323</td><td>48.61%</td><td class="positive">+18.48%</td><td class="negative">15.59%</td><td>0.80</td><td>1.33</td><td>1.19</td><td>⭐ 一般</td></tr>
-        <tr class=""><td style="color:#faad14;font-weight:600">智能混合(AND)</td><td>371</td><td>44.20%</td><td class="positive">+2.05%</td><td class="negative">18.25%</td><td>0.00</td><td>0.00</td><td>0.11</td><td>较差</td></tr>
-      </tbody>
-    </table>
-  </div>
-  
-  <!-- 分年度收益统计 -->
-  <div class="chart-container" style="margin-top:24px">
-    <div class="chart-title">📅 五维共振策略 - 分年度收益统计</div>
-    <canvas id="yearlyChart" style="height:250px"></canvas>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px">
-      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
-        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2023年</div>
-        <div style="font-size:20px;font-weight:700" class="positive">+1.42%</div>
-        <div style="font-size:11px;color:#8b949e;margin-top:4px">17次交易 · 胜率47.1%</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
-        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2024年</div>
-        <div style="font-size:20px;font-weight:700" class="positive">+157.38%</div>
-        <div style="font-size:11px;color:#8b949e;margin-top:4px">285次交易 · 胜率50.2%</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
-        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2025年</div>
-        <div style="font-size:20px;font-weight:700" class="positive">+132.70%</div>
-        <div style="font-size:11px;color:#8b949e;margin-top:4px">273次交易 · 胜率49.8%</div>
-      </div>
-      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
-        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2026年</div>
-        <div style="font-size:20px;font-weight:700" class="positive">+23.94%</div>
-        <div style="font-size:11px;color:#8b949e;margin-top:4px">213次交易 · 胜率46.0%</div>
-      </div>
-    </div>
-  </div>
-  
-  <div class="conclusion">
-    <h3>💡 回测结论与实盘建议</h3>
-    <ul>
-      <li><strong>趋势跟踪策略收益最高</strong>：MA10/MA30金叉死叉策略收益+28.63%，盈亏比2.59，虽然胜率仅43.56%，但靠大赚小亏实现高收益</li>
-      <li><strong>五维共振策略最稳健</strong>：收益+20.97%，胜率50.83%，最大回撤仅10.66%，收益回撤比1.97，适合追求稳健的投资者</li>
-      <li><strong>混合策略效果不佳</strong>：简单条件组合（AND）会降低单一策略表现，建议以单一策略为主，趋势信号作为辅助参考</li>
-      <li><strong>实盘建议</strong>：以五维共振为基础选股，用趋势跟踪信号优化买卖点，两者结合而非混合评分</li>
-      <li><strong>风险提示</strong>：回测结果不代表未来收益，实盘需考虑滑点、手续费、流动性等因素，建议小资金验证后再加大投入</li>
-    </ul>
-  </div>
-</div>
-
-<script>
-const curves = {"五维共振": [99867.08, 99691.17, 99607.67, 100739.4, 100630.44, 98453.98, 99026.68, 98711.98, 98472.88, 98726.0, 99152.16, 100965.21, 102043.69, 102297.75, 101249.95, 99793.18, 100244.97, 102299.83, 102448.88, 102370.74, 103272.51, 101106.77, 100717.31, 101541.94, 102956.75, 102670.8, 103336.23, 103806.96, 105111.51, 103443.79, 104411.6, 102126.48, 98197.98, 97385.76, 96129.0, 97472.14, 98524.46, 96804.82, 98115.81, 96722.47, 96677.83, 96332.08, 96577.58, 97843.87, 98862.26, 99463.39, 100515.85, 101320.93, 100452.34, 99455.01, 98836.66, 99659.18, 99368.22, 102932.4, 101753.08, 100160.55, 101398.45, 103645.43, 104517.87, 105915.21, 108269.43, 108206.82, 105987.25, 105229.55, 106821.21, 104596.86, 104736.51, 105221.52, 104810.97, 106035.86, 107047.85, 110864.45, 111987.69, 111057.2, 110213.74, 108930.68, 110577.3, 109729.13, 109704.8, 111029.12, 109916.63, 109084.26, 105725.87, 103674.25, 102462.93, 102777.35, 104291.72, 103932.45, 104010.67, 103943.24, 105305.24, 106382.77, 106482.51, 104530.47, 105615.8, 105884.89, 107498.18, 107109.42, 109908.05, 108968.22, 111226.92, 111066.64, 109854.69, 107647.2, 107062.32, 109008.93, 109998.48, 110786.67, 106487.48, 107285.78, 107840.44, 106609.25, 105268.25, 104931.13, 107313.62, 105275.27, 104266.21, 106065.73, 105019.91, 104113.42, 103936.3, 101671.82, 101685.17, 100049.8, 101061.32, 100745.99, 103877.54, 103986.07, 105786.85, 103383.71, 102866.79, 103039.54, 105411.3, 102419.56, 103616.99, 104207.86, 106274.86, 107073.83, 106818.26, 105644.05, 103331.45, 103307.01, 102682.69, 105469.1, 104168.33, 104338.96, 101552.81, 100628.7, 100704.11, 101629.73, 103921.86, 103939.51, 102284.12, 103071.7, 103956.77, 104809.94, 103796.2, 105647.19, 105874.39, 107073.9, 109209.3, 110298.25, 110864.07, 114536.34, 115050.34, 114635.32, 114923.24, 117574.94, 117882.14, 118898.62, 121130.12, 120299.08, 117283.61, 117907.97, 118412.4, 117431.0, 119063.11, 120247.27, 118552.65, 119572.85, 119320.62, 116765.58, 117656.08, 117674.19, 116456.6, 117467.02, 118424.79, 117497.41, 118300.79, 120200.48, 119015.56, 119794.58, 119899.22, 124074.38, 120711.67, 122071.05, 121611.88, 121530.3, 125097.94, 125185.95, 129498.14, 128747.04, 129531.09, 128685.18, 127459.04, 127684.57, 127249.62, 127742.02, 123814.81, 127636.87, 127423.35, 130860.69, 128992.72, 129666.08, 135929.77, 134269.55, 131369.68, 130402.08, 131434.79, 132911.1, 135594.26, 135184.35, 132047.86, 131296.07, 133847.87, 134894.17, 131046.73, 131086.88, 133945.18, 138329.26, 139609.83, 140373.73, 137879.16, 136249.91, 136459.17, 137602.72, 138914.75, 138033.89, 135763.65, 134292.7, 132073.86, 133458.42, 128940.58, 128403.28, 129376.62, 132437.97, 132689.82, 134793.14, 134098.56, 132712.8, 131480.73, 120970.0], "趋势跟踪(MA10/30)": [98146.8, 97155.83, 95590.33, 95833.35, 94407.12, 96729.72, 96790.41, 97557.77, 98550.83, 100326.89, 101706.12, 100428.63, 101650.61, 102046.05, 103241.14, 104146.69, 102646.42, 105708.67, 102913.97, 103323.16, 103705.58, 103084.11, 105650.01, 108598.38, 110478.31, 110657.2, 111142.56, 110081.8, 110415.38, 107116.55, 107967.12, 106952.74, 106904.3, 108501.89, 108961.04, 109150.88, 109367.37, 110539.58, 110547.12, 109179.87, 110612.72, 111217.6, 111595.62, 111975.33, 111093.72, 110492.28, 110496.78, 111699.02, 109511.33, 107810.83, 111305.89, 110003.85, 110343.94, 112761.15, 112691.47, 113677.5, 109846.13, 110226.24, 109233.31, 110972.18, 111177.5, 110613.24, 114095.99, 114347.19, 116205.21, 114630.58, 115909.5, 112571.66, 111900.05, 107784.66, 110077.8, 106038.37, 106369.19, 106097.82, 105602.36, 105836.42, 105886.23, 105543.83, 105402.16, 102833.07, 103527.73, 103398.99, 100819.64, 100819.64, 103093.43, 102420.5, 102592.63, 101022.62, 101091.56, 100819.64, 100819.64, 101192.82, 102238.32, 102132.49, 100819.64, 100819.64, 100819.64, 100819.64, 100819.64, 101742.87, 100819.64, 100819.64, 100819.64, 101648.93, 100820.3, 102880.64, 105326.11, 105340.32, 105174.19, 106501.55, 104240.02, 104671.84, 103914.06, 104507.75, 104349.64, 103933.66, 104878.0, 104442.77, 102684.73, 103762.17, 102665.02, 104762.24, 104875.11, 107035.12, 106933.16, 108385.53, 107085.11, 106441.21, 109510.62, 108187.86, 103813.06, 102998.51, 103012.5, 103239.91, 103193.15, 101418.48, 100819.64, 100896.64, 100819.64, 100819.64, 100819.64, 100819.64, 103927.82, 103505.72, 103008.85, 102218.29, 100819.64, 102102.44, 101524.14, 102831.9, 101831.65, 102238.86, 101078.62, 103598.24, 105603.65, 106342.69, 108032.49, 111701.8, 111401.38, 113217.42, 111700.92, 112135.7, 113809.68, 112705.39, 112703.83, 114667.75, 117239.5, 121568.49, 120354.83, 120040.08, 120620.87, 118247.23, 120343.67, 118090.24, 116969.87, 116772.08, 113811.73, 112143.16, 113822.73, 113180.34, 115561.17, 117121.11, 119078.51, 121570.17, 122221.5, 119513.7, 117822.14, 118512.98, 116826.26, 118437.7, 119459.66, 116670.25, 116796.73, 114701.6, 112631.91, 115136.85, 113668.2, 114000.92, 115170.64, 115647.67, 115922.1, 119551.96, 116721.61, 118017.68, 119184.87, 122954.5, 123055.71, 124462.2, 126352.14, 126860.43, 126072.5, 126270.92, 127776.97, 128294.18, 129436.51, 130942.09, 133319.57, 134336.05, 133986.93, 133406.03, 135630.74, 137205.47, 136776.44, 134762.61, 134274.44, 134607.72, 133720.05, 132736.24, 132091.64, 132766.53, 132907.71, 132508.97, 135152.3, 135786.16, 136311.27, 138502.93, 139761.96, 141708.28, 143186.76, 143485.12, 141056.47, 143590.01, 142665.13, 141871.48, 141471.39, 141605.72, 141946.46, 142399.4, 142888.22, 142066.41, 143226.58, 128630.0], "买阴不买阳": [99175.98, 100745.89, 102874.56, 102438.48, 99866.97, 99719.28, 100941.79, 101020.32, 101610.33, 103699.29, 101580.4, 103684.15, 104498.06, 103410.38, 102493.43, 103029.69, 104646.31, 104770.97, 103448.86, 103750.48, 104636.68, 105064.26, 105234.33, 105965.58, 105404.97, 104928.89, 107361.54, 110768.84, 112909.06, 112842.68, 111856.66, 111276.16, 112478.44, 110823.77, 112569.52, 114701.6, 115167.25, 115947.84, 116717.46, 118220.43, 117714.19, 119036.31, 120471.91, 118500.58, 117751.22, 117240.29, 116956.71, 115305.27, 115160.96, 117446.62, 114339.76, 113045.0, 113418.22, 111161.22, 109349.03, 112516.94, 112218.14, 110935.14, 114488.75, 114486.72, 115037.59, 116060.8, 116040.39, 115637.37, 117801.46, 114179.64, 111906.81, 111645.71, 109582.53, 108641.5, 108132.3, 109051.19, 108302.2, 106483.79, 107112.77, 106229.79, 107146.98, 106640.97, 103919.4, 107888.68, 108542.5, 110664.05, 110007.94, 109942.94, 111795.77, 111592.69, 112138.38, 111714.76, 111014.49, 110803.09, 113465.2, 113304.74, 110913.53, 109895.64, 111328.58, 109820.66, 113137.75, 113045.56, 114023.03, 113699.49, 113679.25, 113022.75, 111156.39, 111115.56, 108898.92, 110269.62, 109027.63, 108099.62, 106919.82, 104868.73, 103954.44, 104697.76, 104045.55, 105498.42, 104174.96, 101690.34, 101690.34, 102428.54, 104320.63, 103484.06, 103733.4, 106332.98, 106556.09, 109137.68, 109460.35, 108531.36, 107114.9, 105911.36, 107755.37, 106322.76, 104533.16, 104168.04, 103774.33, 103875.91, 101690.34, 103501.68, 104696.76, 106335.84, 107850.73, 108478.86, 107708.94, 106502.32, 104582.47, 101826.11, 101690.34, 102512.53, 101690.34, 102605.19, 105590.17, 108065.9, 108305.6, 109317.02, 111165.39, 113696.81, 116063.13, 116255.19, 120956.23, 121605.59, 123925.84, 124278.42, 119250.6, 117890.06, 115703.78, 118286.27, 117778.76, 115064.8, 112909.34, 113245.79, 111208.36, 113193.94, 113840.08, 113494.33, 116089.52, 115974.71, 117895.25, 116215.11, 116957.55, 117621.94, 119061.17, 118060.94, 115621.93, 117025.36, 112922.37, 112027.23, 113319.31, 115400.94, 116527.24, 118959.54, 118297.9, 118220.33, 117115.42, 117936.21, 119366.98, 120645.43, 118755.22, 118004.92, 118339.6, 119819.63, 120509.12, 121385.62, 121887.88, 126286.48, 127424.44, 124389.94, 123898.98, 126716.66, 127103.29, 127903.96, 124702.65, 124318.32, 125668.06, 124977.23, 128200.75, 128181.93, 127161.95, 130708.46, 135345.65, 135919.0, 135291.0, 138195.47, 139360.51, 136902.37, 133922.3, 135123.28, 136381.4, 138213.16, 139955.02, 136949.03, 134703.92, 133503.94, 134045.96, 130647.94, 131424.42, 130758.48, 131747.06, 129908.22, 131824.39, 134520.25, 136207.53, 135640.54, 131969.21, 131739.94, 130441.22, 127540.0, 127357.15, 128211.43, 129280.21, 130307.32, 131210.78, 127822.01, 128092.09, 118480.0], "智能混合(AND)": [101448.92, 102843.35, 104453.6, 105229.11, 105327.9, 101150.68, 95960.17, 95394.35, 97077.86, 97496.72, 95076.47, 94405.4, 96772.11, 97261.39, 96168.03, 93773.61, 94343.79, 93645.85, 97524.14, 97941.67, 97268.47, 99291.54, 96884.9, 95597.41, 98488.08, 98816.86, 96328.53, 94869.37, 93945.22, 93444.81, 92701.52, 93123.47, 92526.36, 94162.1, 91952.54, 93623.88, 94073.27, 94618.18, 94122.51, 92978.2, 93245.04, 91921.02, 90316.62, 91413.22, 91205.06, 88723.9, 90167.5, 91610.55, 92266.25, 93704.1, 94412.27, 94691.41, 97207.16, 99626.51, 99376.09, 98250.92, 97088.99, 98431.56, 96118.64, 98050.78, 98338.57, 98849.68, 99189.49, 96528.78, 94653.44, 94191.78, 94992.47, 95692.89, 95150.48, 93946.28, 94648.78, 97114.6, 96356.42, 96740.24, 97632.91, 99703.91, 100402.13, 100002.03, 99988.64, 100801.22, 98487.64, 99370.81, 98986.08, 97441.28, 97502.25, 96482.4, 97533.3, 100212.83, 100646.02, 100603.54, 101030.93, 102495.68, 100767.18, 100267.66, 101167.02, 100728.72, 100625.5, 99473.18, 101053.45, 99774.93, 97610.75, 97000.29, 96797.86, 97146.13, 97314.54, 95603.68, 99149.26, 99688.13, 98197.55, 97624.23, 97272.01, 96261.34, 95047.95, 96177.62, 96423.2, 94353.01, 96587.94, 96503.38, 97495.96, 98695.59, 97187.18, 96430.88, 96647.13, 97617.64, 98272.19, 98548.59, 98381.34, 97245.31, 97378.95, 96709.0, 98554.03, 97096.54, 98061.97, 99151.24, 97621.09, 96477.51, 95242.87, 94029.1, 95251.61, 96320.26, 95654.48, 95247.09, 93473.1, 94508.18, 92490.09, 91631.04, 93901.95, 95102.89, 94411.31, 92960.36, 93335.12, 94246.38, 94177.53, 95429.59, 94032.68, 93427.83, 91455.11, 91895.26, 90473.27, 90161.59, 93037.36, 90415.65, 91800.68, 91144.35, 91870.38, 92261.8, 90757.98, 87477.34, 87923.15, 86105.55, 88906.01, 91614.76, 90576.39, 92004.02, 90613.68, 90712.15, 89025.09, 88385.53, 88112.17, 86659.58, 86105.55, 86105.55, 87677.39, 87824.93, 87289.71, 88815.8, 86282.51, 86105.55, 86169.71, 86208.81, 86105.55, 86119.35, 86105.55, 88528.95, 88492.64, 90097.21, 90154.33, 91777.9, 89811.21, 90923.07, 91594.41, 91614.78, 92790.91, 92705.81, 93102.94, 91772.87, 90273.78, 88592.1, 88440.07, 90465.69, 89596.06, 90122.34, 89943.96, 93227.46, 94719.7, 94732.52, 95462.37, 94207.82, 95093.48, 97200.11, 97203.98, 97792.43, 98580.57, 99667.56, 100951.72, 100335.37, 102428.61, 99422.69, 98765.03, 99248.04, 100273.18, 101169.94, 99706.64, 97995.02, 97952.01, 99125.9, 99009.73, 99063.79, 100680.29, 100021.81, 99361.33, 100780.96, 101668.0, 103407.1, 104350.9, 104193.43, 105859.64, 105059.44, 105507.05, 106012.44, 106463.59, 102050.0]};
-const colors = {"五维共振": "#8b5cf6", "趋势跟踪(MA10/30)": "#52c41a", "买阴不买阳": "#1677ff", "智能混合(AND)": "#faad14"};
-const visible = {};
-Object.keys(curves).forEach(k => visible[k] = true);
-
-function toggleLine(name) {
-  visible[name] = !visible[name];
-  drawChart();
-}
-
-function drawChart() {
-  const canvas = document.getElementById('chart');
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
-  
-  const W = rect.width, H = rect.height;
-  const padL = 60, padR = 20, padT = 20, padB = 40;
-  const chartW = W - padL - padR, chartH = H - padT - padB;
-  
-  let minV = Infinity, maxV = -Infinity;
-  Object.keys(curves).forEach(name => {
-    if (!visible[name]) return;
-    curves[name].forEach(v => { minV = Math.min(minV, v); maxV = Math.max(maxV, v); });
-  });
-  if (minV === Infinity) return;
-  
-  const range = maxV - minV;
-  minV -= range * 0.05;
-  maxV += range * 0.05;
-  
-  ctx.fillStyle = '#0d1117';
-  ctx.fillRect(0, 0, W, H);
-  
-  ctx.strokeStyle = '#21262d';
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 5; i++) {
-    const y = padT + (chartH / 5) * i;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    const val = maxV - (maxV - minV) * (i / 5);
-    ctx.fillStyle = '#8b949e';
-    ctx.font = '11px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('¥' + (val/10000).toFixed(1) + '万', padL - 8, y + 4);
-  }
-  
-  ctx.fillStyle = '#8b949e';
-  ctx.textAlign = 'center';
-  for (let i = 0; i < 12; i++) {
-    const x = padL + (chartW / 11) * i;
-    ctx.fillText((i+1) + '月', x, H - padB + 20);
-  }
-  
-  const baseY = padT + chartH * (1 - (100000 - minV) / (maxV - minV));
-  ctx.strokeStyle = '#30363d';
-  ctx.setLineDash([5, 5]);
-  ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(W - padR, baseY); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#8b949e';
-  ctx.textAlign = 'left';
-  ctx.fillText('基准 ¥100,000', padL + 4, baseY - 6);
-  
-  Object.keys(curves).forEach(name => {
-    if (!visible[name]) return;
-    const data = curves[name];
-    ctx.strokeStyle = colors[name];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    data.forEach((v, i) => {
-      const x = padL + (chartW / (data.length - 1)) * i;
-      const y = padT + chartH * (1 - (v - minV) / (maxV - minV));
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    
-    const lastX = W - padR;
-    const lastY = padT + chartH * (1 - (data[data.length-1] - minV) / (maxV - minV));
-    ctx.fillStyle = colors[name];
-    ctx.beginPath(); ctx.arc(lastX - 2, lastY, 4, 0, Math.PI * 2); ctx.fill();
-  });
-}
-
-drawChart();
-window.addEventListener('resize', drawChart);
-
-// 分年度收益柱状图
-function drawYearlyChart() {
-  const canvas = document.getElementById('yearlyChart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  canvas.width = rect.width * dpr;
-  canvas.height = 250 * dpr;
-  ctx.scale(dpr, dpr);
-  
-  const W = rect.width, H = 250;
-  const padL = 50, padR = 20, padT = 20, padB = 40;
-  const chartW = W - padL - padR, chartH = H - padT - padB;
-  
-  const yearlyData = {"2023": {"trades": 17, "win_rate": 47.06, "avg_return": 0.08, "total_return": 1.42}, "2024": {"trades": 285, "win_rate": 50.18, "avg_return": 0.55, "total_return": 157.38}, "2025": {"trades": 273, "win_rate": 49.82, "avg_return": 0.49, "total_return": 132.7}, "2026": {"trades": 213, "win_rate": 46.01, "avg_return": 0.11, "total_return": 23.94}};
-  const years = Object.keys(yearlyData).sort();
-  const returns = years.map(y => yearlyData[y].total_return);
-  
-  const maxV = Math.max(...returns, 0) * 1.1;
-  const minV = Math.min(...returns, 0) * 1.1;
-  const range = maxV - minV;
-  
-  // 背景
-  ctx.fillStyle = '#0d1117';
-  ctx.fillRect(0, 0, W, H);
-  
-  // 零线
-  const zeroY = padT + chartH * (1 - (0 - minV) / range);
-  ctx.strokeStyle = '#30363d';
-  ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
-  
-  // 网格线
-  ctx.strokeStyle = '#21262d';
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (chartH / 4) * i;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    const val = maxV - (range / 4) * i;
-    ctx.fillStyle = '#8b949e';
-    ctx.font = '10px sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(val.toFixed(0) + '%', padL - 6, y + 3);
-  }
-  
-  // 柱状图
-  const barW = chartW / years.length * 0.5;
-  years.forEach((year, i) => {
-    const ret = yearlyData[year].total_return;
-    const x = padL + (chartW / years.length) * i + (chartW / years.length - barW) / 2;
-    const y = padT + chartH * (1 - (ret - minV) / range);
-    const h = zeroY - y;
-    
-    ctx.fillStyle = ret >= 0 ? '#52c41a' : '#f5222d';
-    ctx.fillRect(x, Math.min(y, zeroY), barW, Math.abs(h));
-    
-    // 数值标签
-    ctx.fillStyle = ret >= 0 ? '#52c41a' : '#f5222d';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText((ret >= 0 ? '+' : '') + ret.toFixed(1) + '%', x + barW / 2, Math.min(y, zeroY) - 6);
-    
-    // 年份标签
-    ctx.fillStyle = '#8b949e';
-    ctx.font = '12px sans-serif';
-    ctx.fillText(year, x + barW / 2, H - padB + 20);
-  });
-}
-
-setTimeout(drawYearlyChart, 100);
-window.addEventListener('resize', drawYearlyChart);
-</script>
-
-<script>
-/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
-(function () {
-  var busy = false;
-    if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', wrapTables);
-  } else {
-    wrapTables();
-  }
-  window.addEventListener('resize', wrapTables);
-  try {
-    new MutationObserver(function () {
-      clearTimeout(window.__mtsTimer);
-      window.__mtsTimer = setTimeout(wrapTables, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) {}
-})();
-</script>
-
-<!-- Copyright -->
-<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px 20px;line-height:1.7">
-  v4.8.2 · © 2026 Moses 版权所有<br>
-  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
-</div>
-
 <!-- AST_COMMON_START -->
 <script>
 /* AST 公共层 - 单一实现，构建时内联进各页面（保持单文件打开即用） */
@@ -1241,5 +914,339 @@ window.addEventListener('resize', drawYearlyChart);
 })(window);
 </script>
 <!-- AST_COMMON_END -->
+<style id="ast-nav6-fix">
+  .mobile-bottom-nav .icon svg, .bottom-nav .icon svg { width: 20px; height: 20px; display: block;
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mobile-bottom-nav .label, .bottom-nav .label { font-size: 10.5px; line-height: 1.2; }
+  @media (min-width: 1024px) { .bottom-nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
+</div>
+<div class="container">
+  <a href="mobile.html" class="back-btn">← 返回首页</a>
+  <h1>📊 全策略资金曲线对比</h1>
+  <p class="subtitle">回测周期：365天 · 股票池：81只A股龙头 · 初始资金：¥100,000 · 数据来源：已验证回测结果</p>
+  
+  <div class="chart-container">
+    <div class="chart-title">资金曲线对比（基于回测结果生成）</div>
+    <div class="legend">
+      <div class="legend-item" onclick="toggleLine('五维共振')"><span class="legend-dot" style="background:#8b5cf6"></span>五维共振</div>
+      <div class="legend-item" onclick="toggleLine('趋势跟踪(MA10/30)')"><span class="legend-dot" style="background:#52c41a"></span>趋势跟踪(MA10/30)</div>
+      <div class="legend-item" onclick="toggleLine('买阴不买阳')"><span class="legend-dot" style="background:#1677ff"></span>买阴不买阳</div>
+      <div class="legend-item" onclick="toggleLine('智能混合(AND)')"><span class="legend-dot" style="background:#faad14"></span>智能混合(AND)</div>
+    </div>
+    <canvas id="chart"></canvas>
+  </div>
+  
+  <div class="strategy-grid">
+    <div class="strategy-card" style="border-left-color:#8b5cf6">
+      <div class="strategy-name" style="color:#8b5cf6">五维共振</div>
+      <div class="strategy-desc">基本面25%+估值面20%+资金面20%+技术面25%+风险面10%</div>
+      <div class="metrics">
+        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+20.97%</div></div>
+        <div><div class="metric-label">胜率</div><div class="metric-value">50.83%</div></div>
+        <div><div class="metric-label">交易次数</div><div class="metric-value">362</div></div>
+        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">10.66%</div></div>
+        <div><div class="metric-label">夏普比率</div><div class="metric-value">1.00</div></div>
+        <div><div class="metric-label">索提诺</div><div class="metric-value">1.66</div></div>
+        <div><div class="metric-label">卡尔玛</div><div class="metric-value">1.97</div></div>
+        <div><div class="metric-label">年化波动</div><div class="metric-value">19.1%</div></div>
+      </div>
+    </div>
+    <div class="strategy-card" style="border-left-color:#52c41a">
+      <div class="strategy-name" style="color:#52c41a">趋势跟踪(MA10/30)</div>
+      <div class="strategy-desc">MA10上穿MA30买入，下穿卖出，止损10%，持有30天</div>
+      <div class="metrics">
+        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+28.63%</div></div>
+        <div><div class="metric-label">胜率</div><div class="metric-value">43.56%</div></div>
+        <div><div class="metric-label">交易次数</div><div class="metric-value">101</div></div>
+        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">13.24%</div></div>
+        <div><div class="metric-label">夏普比率</div><div class="metric-value">1.12</div></div>
+        <div><div class="metric-label">索提诺</div><div class="metric-value">1.86</div></div>
+        <div><div class="metric-label">卡尔玛</div><div class="metric-value">2.16</div></div>
+        <div><div class="metric-label">年化波动</div><div class="metric-value">23.8%</div></div>
+      </div>
+    </div>
+    <div class="strategy-card" style="border-left-color:#1677ff">
+      <div class="strategy-name" style="color:#1677ff">买阴不买阳</div>
+      <div class="strategy-desc">7条件过滤，回调买入，止损5%，止盈15%</div>
+      <div class="metrics">
+        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+18.48%</div></div>
+        <div><div class="metric-label">胜率</div><div class="metric-value">48.61%</div></div>
+        <div><div class="metric-label">交易次数</div><div class="metric-value">323</div></div>
+        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">15.59%</div></div>
+        <div><div class="metric-label">夏普比率</div><div class="metric-value">0.80</div></div>
+        <div><div class="metric-label">索提诺</div><div class="metric-value">1.33</div></div>
+        <div><div class="metric-label">卡尔玛</div><div class="metric-value">1.19</div></div>
+        <div><div class="metric-label">年化波动</div><div class="metric-value">20.6%</div></div>
+      </div>
+    </div>
+    <div class="strategy-card" style="border-left-color:#faad14">
+      <div class="strategy-name" style="color:#faad14">智能混合(AND)</div>
+      <div class="strategy-desc">五维评分≥60 AND 趋势强度>0，条件过滤混合策略</div>
+      <div class="metrics">
+        <div><div class="metric-label">累计收益</div><div class="metric-value positive">+2.05%</div></div>
+        <div><div class="metric-label">胜率</div><div class="metric-value">44.20%</div></div>
+        <div><div class="metric-label">交易次数</div><div class="metric-value">371</div></div>
+        <div><div class="metric-label">最大回撤</div><div class="metric-value negative">18.25%</div></div>
+        <div><div class="metric-label">夏普比率</div><div class="metric-value">0.00</div></div>
+        <div><div class="metric-label">索提诺</div><div class="metric-value">0.00</div></div>
+        <div><div class="metric-label">卡尔玛</div><div class="metric-value">0.11</div></div>
+        <div><div class="metric-label">年化波动</div><div class="metric-value">22.2%</div></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr><th>策略</th><th>交易</th><th>胜率</th><th>累计收益</th><th>最大回撤</th><th>夏普</th><th>索提诺</th><th>卡尔玛</th><th>评级</th></tr>
+      </thead>
+      <tbody>
+        <tr class="best"><td style="color:#52c41a;font-weight:600">趋势跟踪(MA10/30)</td><td>101</td><td>43.56%</td><td class="positive">+28.63%</td><td class="negative">13.24%</td><td>1.12</td><td>1.86</td><td>2.16</td><td>⭐⭐⭐ 优秀</td></tr>
+        <tr class=""><td style="color:#8b5cf6;font-weight:600">五维共振</td><td>362</td><td>50.83%</td><td class="positive">+20.97%</td><td class="negative">10.66%</td><td>1.00</td><td>1.66</td><td>1.97</td><td>⭐⭐ 良好</td></tr>
+        <tr class=""><td style="color:#1677ff;font-weight:600">买阴不买阳</td><td>323</td><td>48.61%</td><td class="positive">+18.48%</td><td class="negative">15.59%</td><td>0.80</td><td>1.33</td><td>1.19</td><td>⭐ 一般</td></tr>
+        <tr class=""><td style="color:#faad14;font-weight:600">智能混合(AND)</td><td>371</td><td>44.20%</td><td class="positive">+2.05%</td><td class="negative">18.25%</td><td>0.00</td><td>0.00</td><td>0.11</td><td>较差</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- 分年度收益统计 -->
+  <div class="chart-container" style="margin-top:24px">
+    <div class="chart-title">📅 五维共振策略 - 分年度收益统计</div>
+    <canvas id="yearlyChart" style="height:250px"></canvas>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px">
+      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2023年</div>
+        <div style="font-size:20px;font-weight:700" class="positive">+1.42%</div>
+        <div style="font-size:11px;color:#8b949e;margin-top:4px">17次交易 · 胜率47.1%</div>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2024年</div>
+        <div style="font-size:20px;font-weight:700" class="positive">+157.38%</div>
+        <div style="font-size:11px;color:#8b949e;margin-top:4px">285次交易 · 胜率50.2%</div>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2025年</div>
+        <div style="font-size:20px;font-weight:700" class="positive">+132.70%</div>
+        <div style="font-size:11px;color:#8b949e;margin-top:4px">273次交易 · 胜率49.8%</div>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center">
+        <div style="font-size:14px;font-weight:600;margin-bottom:4px">2026年</div>
+        <div style="font-size:20px;font-weight:700" class="positive">+23.94%</div>
+        <div style="font-size:11px;color:#8b949e;margin-top:4px">213次交易 · 胜率46.0%</div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="conclusion">
+    <h3>💡 回测结论与实盘建议</h3>
+    <ul>
+      <li><strong>趋势跟踪策略收益最高</strong>：MA10/MA30金叉死叉策略收益+28.63%，盈亏比2.59，虽然胜率仅43.56%，但靠大赚小亏实现高收益</li>
+      <li><strong>五维共振策略最稳健</strong>：收益+20.97%，胜率50.83%，最大回撤仅10.66%，收益回撤比1.97，适合追求稳健的投资者</li>
+      <li><strong>混合策略效果不佳</strong>：简单条件组合（AND）会降低单一策略表现，建议以单一策略为主，趋势信号作为辅助参考</li>
+      <li><strong>实盘建议</strong>：以五维共振为基础选股，用趋势跟踪信号优化买卖点，两者结合而非混合评分</li>
+      <li><strong>风险提示</strong>：回测结果不代表未来收益，实盘需考虑滑点、手续费、流动性等因素，建议小资金验证后再加大投入</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const curves = {"五维共振": [99867.08, 99691.17, 99607.67, 100739.4, 100630.44, 98453.98, 99026.68, 98711.98, 98472.88, 98726.0, 99152.16, 100965.21, 102043.69, 102297.75, 101249.95, 99793.18, 100244.97, 102299.83, 102448.88, 102370.74, 103272.51, 101106.77, 100717.31, 101541.94, 102956.75, 102670.8, 103336.23, 103806.96, 105111.51, 103443.79, 104411.6, 102126.48, 98197.98, 97385.76, 96129.0, 97472.14, 98524.46, 96804.82, 98115.81, 96722.47, 96677.83, 96332.08, 96577.58, 97843.87, 98862.26, 99463.39, 100515.85, 101320.93, 100452.34, 99455.01, 98836.66, 99659.18, 99368.22, 102932.4, 101753.08, 100160.55, 101398.45, 103645.43, 104517.87, 105915.21, 108269.43, 108206.82, 105987.25, 105229.55, 106821.21, 104596.86, 104736.51, 105221.52, 104810.97, 106035.86, 107047.85, 110864.45, 111987.69, 111057.2, 110213.74, 108930.68, 110577.3, 109729.13, 109704.8, 111029.12, 109916.63, 109084.26, 105725.87, 103674.25, 102462.93, 102777.35, 104291.72, 103932.45, 104010.67, 103943.24, 105305.24, 106382.77, 106482.51, 104530.47, 105615.8, 105884.89, 107498.18, 107109.42, 109908.05, 108968.22, 111226.92, 111066.64, 109854.69, 107647.2, 107062.32, 109008.93, 109998.48, 110786.67, 106487.48, 107285.78, 107840.44, 106609.25, 105268.25, 104931.13, 107313.62, 105275.27, 104266.21, 106065.73, 105019.91, 104113.42, 103936.3, 101671.82, 101685.17, 100049.8, 101061.32, 100745.99, 103877.54, 103986.07, 105786.85, 103383.71, 102866.79, 103039.54, 105411.3, 102419.56, 103616.99, 104207.86, 106274.86, 107073.83, 106818.26, 105644.05, 103331.45, 103307.01, 102682.69, 105469.1, 104168.33, 104338.96, 101552.81, 100628.7, 100704.11, 101629.73, 103921.86, 103939.51, 102284.12, 103071.7, 103956.77, 104809.94, 103796.2, 105647.19, 105874.39, 107073.9, 109209.3, 110298.25, 110864.07, 114536.34, 115050.34, 114635.32, 114923.24, 117574.94, 117882.14, 118898.62, 121130.12, 120299.08, 117283.61, 117907.97, 118412.4, 117431.0, 119063.11, 120247.27, 118552.65, 119572.85, 119320.62, 116765.58, 117656.08, 117674.19, 116456.6, 117467.02, 118424.79, 117497.41, 118300.79, 120200.48, 119015.56, 119794.58, 119899.22, 124074.38, 120711.67, 122071.05, 121611.88, 121530.3, 125097.94, 125185.95, 129498.14, 128747.04, 129531.09, 128685.18, 127459.04, 127684.57, 127249.62, 127742.02, 123814.81, 127636.87, 127423.35, 130860.69, 128992.72, 129666.08, 135929.77, 134269.55, 131369.68, 130402.08, 131434.79, 132911.1, 135594.26, 135184.35, 132047.86, 131296.07, 133847.87, 134894.17, 131046.73, 131086.88, 133945.18, 138329.26, 139609.83, 140373.73, 137879.16, 136249.91, 136459.17, 137602.72, 138914.75, 138033.89, 135763.65, 134292.7, 132073.86, 133458.42, 128940.58, 128403.28, 129376.62, 132437.97, 132689.82, 134793.14, 134098.56, 132712.8, 131480.73, 120970.0], "趋势跟踪(MA10/30)": [98146.8, 97155.83, 95590.33, 95833.35, 94407.12, 96729.72, 96790.41, 97557.77, 98550.83, 100326.89, 101706.12, 100428.63, 101650.61, 102046.05, 103241.14, 104146.69, 102646.42, 105708.67, 102913.97, 103323.16, 103705.58, 103084.11, 105650.01, 108598.38, 110478.31, 110657.2, 111142.56, 110081.8, 110415.38, 107116.55, 107967.12, 106952.74, 106904.3, 108501.89, 108961.04, 109150.88, 109367.37, 110539.58, 110547.12, 109179.87, 110612.72, 111217.6, 111595.62, 111975.33, 111093.72, 110492.28, 110496.78, 111699.02, 109511.33, 107810.83, 111305.89, 110003.85, 110343.94, 112761.15, 112691.47, 113677.5, 109846.13, 110226.24, 109233.31, 110972.18, 111177.5, 110613.24, 114095.99, 114347.19, 116205.21, 114630.58, 115909.5, 112571.66, 111900.05, 107784.66, 110077.8, 106038.37, 106369.19, 106097.82, 105602.36, 105836.42, 105886.23, 105543.83, 105402.16, 102833.07, 103527.73, 103398.99, 100819.64, 100819.64, 103093.43, 102420.5, 102592.63, 101022.62, 101091.56, 100819.64, 100819.64, 101192.82, 102238.32, 102132.49, 100819.64, 100819.64, 100819.64, 100819.64, 100819.64, 101742.87, 100819.64, 100819.64, 100819.64, 101648.93, 100820.3, 102880.64, 105326.11, 105340.32, 105174.19, 106501.55, 104240.02, 104671.84, 103914.06, 104507.75, 104349.64, 103933.66, 104878.0, 104442.77, 102684.73, 103762.17, 102665.02, 104762.24, 104875.11, 107035.12, 106933.16, 108385.53, 107085.11, 106441.21, 109510.62, 108187.86, 103813.06, 102998.51, 103012.5, 103239.91, 103193.15, 101418.48, 100819.64, 100896.64, 100819.64, 100819.64, 100819.64, 100819.64, 103927.82, 103505.72, 103008.85, 102218.29, 100819.64, 102102.44, 101524.14, 102831.9, 101831.65, 102238.86, 101078.62, 103598.24, 105603.65, 106342.69, 108032.49, 111701.8, 111401.38, 113217.42, 111700.92, 112135.7, 113809.68, 112705.39, 112703.83, 114667.75, 117239.5, 121568.49, 120354.83, 120040.08, 120620.87, 118247.23, 120343.67, 118090.24, 116969.87, 116772.08, 113811.73, 112143.16, 113822.73, 113180.34, 115561.17, 117121.11, 119078.51, 121570.17, 122221.5, 119513.7, 117822.14, 118512.98, 116826.26, 118437.7, 119459.66, 116670.25, 116796.73, 114701.6, 112631.91, 115136.85, 113668.2, 114000.92, 115170.64, 115647.67, 115922.1, 119551.96, 116721.61, 118017.68, 119184.87, 122954.5, 123055.71, 124462.2, 126352.14, 126860.43, 126072.5, 126270.92, 127776.97, 128294.18, 129436.51, 130942.09, 133319.57, 134336.05, 133986.93, 133406.03, 135630.74, 137205.47, 136776.44, 134762.61, 134274.44, 134607.72, 133720.05, 132736.24, 132091.64, 132766.53, 132907.71, 132508.97, 135152.3, 135786.16, 136311.27, 138502.93, 139761.96, 141708.28, 143186.76, 143485.12, 141056.47, 143590.01, 142665.13, 141871.48, 141471.39, 141605.72, 141946.46, 142399.4, 142888.22, 142066.41, 143226.58, 128630.0], "买阴不买阳": [99175.98, 100745.89, 102874.56, 102438.48, 99866.97, 99719.28, 100941.79, 101020.32, 101610.33, 103699.29, 101580.4, 103684.15, 104498.06, 103410.38, 102493.43, 103029.69, 104646.31, 104770.97, 103448.86, 103750.48, 104636.68, 105064.26, 105234.33, 105965.58, 105404.97, 104928.89, 107361.54, 110768.84, 112909.06, 112842.68, 111856.66, 111276.16, 112478.44, 110823.77, 112569.52, 114701.6, 115167.25, 115947.84, 116717.46, 118220.43, 117714.19, 119036.31, 120471.91, 118500.58, 117751.22, 117240.29, 116956.71, 115305.27, 115160.96, 117446.62, 114339.76, 113045.0, 113418.22, 111161.22, 109349.03, 112516.94, 112218.14, 110935.14, 114488.75, 114486.72, 115037.59, 116060.8, 116040.39, 115637.37, 117801.46, 114179.64, 111906.81, 111645.71, 109582.53, 108641.5, 108132.3, 109051.19, 108302.2, 106483.79, 107112.77, 106229.79, 107146.98, 106640.97, 103919.4, 107888.68, 108542.5, 110664.05, 110007.94, 109942.94, 111795.77, 111592.69, 112138.38, 111714.76, 111014.49, 110803.09, 113465.2, 113304.74, 110913.53, 109895.64, 111328.58, 109820.66, 113137.75, 113045.56, 114023.03, 113699.49, 113679.25, 113022.75, 111156.39, 111115.56, 108898.92, 110269.62, 109027.63, 108099.62, 106919.82, 104868.73, 103954.44, 104697.76, 104045.55, 105498.42, 104174.96, 101690.34, 101690.34, 102428.54, 104320.63, 103484.06, 103733.4, 106332.98, 106556.09, 109137.68, 109460.35, 108531.36, 107114.9, 105911.36, 107755.37, 106322.76, 104533.16, 104168.04, 103774.33, 103875.91, 101690.34, 103501.68, 104696.76, 106335.84, 107850.73, 108478.86, 107708.94, 106502.32, 104582.47, 101826.11, 101690.34, 102512.53, 101690.34, 102605.19, 105590.17, 108065.9, 108305.6, 109317.02, 111165.39, 113696.81, 116063.13, 116255.19, 120956.23, 121605.59, 123925.84, 124278.42, 119250.6, 117890.06, 115703.78, 118286.27, 117778.76, 115064.8, 112909.34, 113245.79, 111208.36, 113193.94, 113840.08, 113494.33, 116089.52, 115974.71, 117895.25, 116215.11, 116957.55, 117621.94, 119061.17, 118060.94, 115621.93, 117025.36, 112922.37, 112027.23, 113319.31, 115400.94, 116527.24, 118959.54, 118297.9, 118220.33, 117115.42, 117936.21, 119366.98, 120645.43, 118755.22, 118004.92, 118339.6, 119819.63, 120509.12, 121385.62, 121887.88, 126286.48, 127424.44, 124389.94, 123898.98, 126716.66, 127103.29, 127903.96, 124702.65, 124318.32, 125668.06, 124977.23, 128200.75, 128181.93, 127161.95, 130708.46, 135345.65, 135919.0, 135291.0, 138195.47, 139360.51, 136902.37, 133922.3, 135123.28, 136381.4, 138213.16, 139955.02, 136949.03, 134703.92, 133503.94, 134045.96, 130647.94, 131424.42, 130758.48, 131747.06, 129908.22, 131824.39, 134520.25, 136207.53, 135640.54, 131969.21, 131739.94, 130441.22, 127540.0, 127357.15, 128211.43, 129280.21, 130307.32, 131210.78, 127822.01, 128092.09, 118480.0], "智能混合(AND)": [101448.92, 102843.35, 104453.6, 105229.11, 105327.9, 101150.68, 95960.17, 95394.35, 97077.86, 97496.72, 95076.47, 94405.4, 96772.11, 97261.39, 96168.03, 93773.61, 94343.79, 93645.85, 97524.14, 97941.67, 97268.47, 99291.54, 96884.9, 95597.41, 98488.08, 98816.86, 96328.53, 94869.37, 93945.22, 93444.81, 92701.52, 93123.47, 92526.36, 94162.1, 91952.54, 93623.88, 94073.27, 94618.18, 94122.51, 92978.2, 93245.04, 91921.02, 90316.62, 91413.22, 91205.06, 88723.9, 90167.5, 91610.55, 92266.25, 93704.1, 94412.27, 94691.41, 97207.16, 99626.51, 99376.09, 98250.92, 97088.99, 98431.56, 96118.64, 98050.78, 98338.57, 98849.68, 99189.49, 96528.78, 94653.44, 94191.78, 94992.47, 95692.89, 95150.48, 93946.28, 94648.78, 97114.6, 96356.42, 96740.24, 97632.91, 99703.91, 100402.13, 100002.03, 99988.64, 100801.22, 98487.64, 99370.81, 98986.08, 97441.28, 97502.25, 96482.4, 97533.3, 100212.83, 100646.02, 100603.54, 101030.93, 102495.68, 100767.18, 100267.66, 101167.02, 100728.72, 100625.5, 99473.18, 101053.45, 99774.93, 97610.75, 97000.29, 96797.86, 97146.13, 97314.54, 95603.68, 99149.26, 99688.13, 98197.55, 97624.23, 97272.01, 96261.34, 95047.95, 96177.62, 96423.2, 94353.01, 96587.94, 96503.38, 97495.96, 98695.59, 97187.18, 96430.88, 96647.13, 97617.64, 98272.19, 98548.59, 98381.34, 97245.31, 97378.95, 96709.0, 98554.03, 97096.54, 98061.97, 99151.24, 97621.09, 96477.51, 95242.87, 94029.1, 95251.61, 96320.26, 95654.48, 95247.09, 93473.1, 94508.18, 92490.09, 91631.04, 93901.95, 95102.89, 94411.31, 92960.36, 93335.12, 94246.38, 94177.53, 95429.59, 94032.68, 93427.83, 91455.11, 91895.26, 90473.27, 90161.59, 93037.36, 90415.65, 91800.68, 91144.35, 91870.38, 92261.8, 90757.98, 87477.34, 87923.15, 86105.55, 88906.01, 91614.76, 90576.39, 92004.02, 90613.68, 90712.15, 89025.09, 88385.53, 88112.17, 86659.58, 86105.55, 86105.55, 87677.39, 87824.93, 87289.71, 88815.8, 86282.51, 86105.55, 86169.71, 86208.81, 86105.55, 86119.35, 86105.55, 88528.95, 88492.64, 90097.21, 90154.33, 91777.9, 89811.21, 90923.07, 91594.41, 91614.78, 92790.91, 92705.81, 93102.94, 91772.87, 90273.78, 88592.1, 88440.07, 90465.69, 89596.06, 90122.34, 89943.96, 93227.46, 94719.7, 94732.52, 95462.37, 94207.82, 95093.48, 97200.11, 97203.98, 97792.43, 98580.57, 99667.56, 100951.72, 100335.37, 102428.61, 99422.69, 98765.03, 99248.04, 100273.18, 101169.94, 99706.64, 97995.02, 97952.01, 99125.9, 99009.73, 99063.79, 100680.29, 100021.81, 99361.33, 100780.96, 101668.0, 103407.1, 104350.9, 104193.43, 105859.64, 105059.44, 105507.05, 106012.44, 106463.59, 102050.0]};
+const colors = {"五维共振": "#8b5cf6", "趋势跟踪(MA10/30)": "#52c41a", "买阴不买阳": "#1677ff", "智能混合(AND)": "#faad14"};
+const visible = {};
+Object.keys(curves).forEach(k => visible[k] = true);
+
+function toggleLine(name) {
+  visible[name] = !visible[name];
+  drawChart();
+}
+
+function drawChart() {
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  
+  const W = rect.width, H = rect.height;
+  const padL = 60, padR = 20, padT = 20, padB = 40;
+  const chartW = W - padL - padR, chartH = H - padT - padB;
+  
+  let minV = Infinity, maxV = -Infinity;
+  Object.keys(curves).forEach(name => {
+    if (!visible[name]) return;
+    curves[name].forEach(v => { minV = Math.min(minV, v); maxV = Math.max(maxV, v); });
+  });
+  if (minV === Infinity) return;
+  
+  const range = maxV - minV;
+  minV -= range * 0.05;
+  maxV += range * 0.05;
+  
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+  
+  ctx.strokeStyle = '#21262d';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = padT + (chartH / 5) * i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    const val = maxV - (maxV - minV) * (i / 5);
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('¥' + (val/10000).toFixed(1) + '万', padL - 8, y + 4);
+  }
+  
+  ctx.fillStyle = '#8b949e';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < 12; i++) {
+    const x = padL + (chartW / 11) * i;
+    ctx.fillText((i+1) + '月', x, H - padB + 20);
+  }
+  
+  const baseY = padT + chartH * (1 - (100000 - minV) / (maxV - minV));
+  ctx.strokeStyle = '#30363d';
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(padL, baseY); ctx.lineTo(W - padR, baseY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#8b949e';
+  ctx.textAlign = 'left';
+  ctx.fillText('基准 ¥100,000', padL + 4, baseY - 6);
+  
+  Object.keys(curves).forEach(name => {
+    if (!visible[name]) return;
+    const data = curves[name];
+    ctx.strokeStyle = colors[name];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((v, i) => {
+      const x = padL + (chartW / (data.length - 1)) * i;
+      const y = padT + chartH * (1 - (v - minV) / (maxV - minV));
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    
+    const lastX = W - padR;
+    const lastY = padT + chartH * (1 - (data[data.length-1] - minV) / (maxV - minV));
+    ctx.fillStyle = colors[name];
+    ctx.beginPath(); ctx.arc(lastX - 2, lastY, 4, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+drawChart();
+window.addEventListener('resize', drawChart);
+
+// 分年度收益柱状图
+function drawYearlyChart() {
+  const canvas = document.getElementById('yearlyChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 250 * dpr;
+  ctx.scale(dpr, dpr);
+  
+  const W = rect.width, H = 250;
+  const padL = 50, padR = 20, padT = 20, padB = 40;
+  const chartW = W - padL - padR, chartH = H - padT - padB;
+  
+  const yearlyData = {"2023": {"trades": 17, "win_rate": 47.06, "avg_return": 0.08, "total_return": 1.42}, "2024": {"trades": 285, "win_rate": 50.18, "avg_return": 0.55, "total_return": 157.38}, "2025": {"trades": 273, "win_rate": 49.82, "avg_return": 0.49, "total_return": 132.7}, "2026": {"trades": 213, "win_rate": 46.01, "avg_return": 0.11, "total_return": 23.94}};
+  const years = Object.keys(yearlyData).sort();
+  const returns = years.map(y => yearlyData[y].total_return);
+  
+  const maxV = Math.max(...returns, 0) * 1.1;
+  const minV = Math.min(...returns, 0) * 1.1;
+  const range = maxV - minV;
+  
+  // 背景
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+  
+  // 零线
+  const zeroY = padT + chartH * (1 - (0 - minV) / range);
+  ctx.strokeStyle = '#30363d';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, zeroY); ctx.lineTo(W - padR, zeroY); ctx.stroke();
+  
+  // 网格线
+  ctx.strokeStyle = '#21262d';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (chartH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    const val = maxV - (range / 4) * i;
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(0) + '%', padL - 6, y + 3);
+  }
+  
+  // 柱状图
+  const barW = chartW / years.length * 0.5;
+  years.forEach((year, i) => {
+    const ret = yearlyData[year].total_return;
+    const x = padL + (chartW / years.length) * i + (chartW / years.length - barW) / 2;
+    const y = padT + chartH * (1 - (ret - minV) / range);
+    const h = zeroY - y;
+    
+    ctx.fillStyle = ret >= 0 ? '#52c41a' : '#f5222d';
+    ctx.fillRect(x, Math.min(y, zeroY), barW, Math.abs(h));
+    
+    // 数值标签
+    ctx.fillStyle = ret >= 0 ? '#52c41a' : '#f5222d';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText((ret >= 0 ? '+' : '') + ret.toFixed(1) + '%', x + barW / 2, Math.min(y, zeroY) - 6);
+    
+    // 年份标签
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(year, x + barW / 2, H - padB + 20);
+  });
+}
+
+setTimeout(drawYearlyChart, 100);
+window.addEventListener('resize', drawYearlyChart);
+</script>
+
+<script>
+/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
+(function () {
+  var busy = false;
+    if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapTables);
+  } else {
+    wrapTables();
+  }
+  window.addEventListener('resize', wrapTables);
+  try {
+    new MutationObserver(function () {
+      clearTimeout(window.__mtsTimer);
+      window.__mtsTimer = setTimeout(wrapTables, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+</script>
+
+<!-- Copyright -->
+<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px 20px;line-height:1.7">
+  v4.8.3 · © 2026 Moses 版权所有<br>
+  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
+</div>
+
+
 </body>
 </html>

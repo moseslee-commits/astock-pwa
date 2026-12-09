@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.2';</script>
+<script>window.APP_VERSION = '4.8.3';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
@@ -286,406 +286,6 @@ body {
 
 </style>
 <!-- AST_STYLE_END -->
-</head>
-<body>
-<div class="container">
-    <div class="header">
-        <div>
-            <h1>选股历史回顾 <span class="sub">五维共振 · 历史选股回溯</span></h1>
-        </div>
-        <div class="header-right">
-            <button class="btn" onclick="exportHistory()">📥 导出CSV</button>
-            <button class="btn btn-danger" onclick="clearHistory()">🗑️ 清空历史</button>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="label">选股次数</div>
-            <div class="value accent" id="totalSessions">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">累计入选</div>
-            <div class="value" id="totalPicks">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">日均入选</div>
-            <div class="value" id="avgPicks">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">覆盖股票</div>
-            <div class="value warn" id="uniqueStocks">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">最高入选</div>
-            <div class="value up" id="maxPicks">0</div>
-        </div>
-        <div class="stat-card">
-            <div class="label">最近选股</div>
-            <div class="value" id="lastDate" style="font-size:16px">--</div>
-        </div>
-    </div>
-
-    <div class="chart-row">
-        <div class="chart-card">
-            <h3>入选数量趋势</h3>
-            <canvas id="trendChart"></canvas>
-        </div>
-        <div class="chart-card">
-            <h3>高频入选股票 TOP10</h3>
-            <canvas id="freqChart"></canvas>
-        </div>
-    </div>
-
-    <div class="section-title">历史记录</div>
-    <div id="historyList"></div>
-</div>
-
-<div class="toast-container" id="toastContainer"></div>
-
-<script>
-const STORAGE_KEY = 'astock_selection_history';
-let history = [];
-
-function loadHistory() {
-    try {
-        history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-    } catch(e) { history = []; }
-}
-
-
-function getStockList(item) {
-    if (item.stocks && Array.isArray(item.stocks)) {
-        return item.stocks.map(s => typeof s === 'string' ? {name: s, code: s} : {name: s.name || s.code, code: s.code || s.name, score: s.score});
-    }
-    return [];
-}
-
-function renderStats() {
-    if (history.length === 0) return;
-
-    const totalPicks = history.reduce((sum, item) => sum + (item.count || getStockList(item).length), 0);
-    const allStocks = [];
-    history.forEach(item => {
-        getStockList(item).forEach(s => allStocks.push(s.code || s.name));
-    });
-    const uniqueStocks = new Set(allStocks).size;
-    const maxPicks = Math.max(...history.map(item => item.count || getStockList(item).length));
-    const dates = history.map(item => item.date || item.time || '').filter(d => d);
-    const lastDate = dates[0] || '--';
-
-    document.getElementById('totalSessions').textContent = history.length;
-    document.getElementById('totalPicks').textContent = totalPicks;
-    document.getElementById('avgPicks').textContent = (totalPicks / history.length).toFixed(1);
-    document.getElementById('uniqueStocks').textContent = uniqueStocks;
-    document.getElementById('maxPicks').textContent = maxPicks;
-    document.getElementById('lastDate').textContent = lastDate.length > 10 ? lastDate.substring(0, 10) : lastDate;
-}
-
-function renderTrendChart() {
-    const canvas = document.getElementById('trendChart');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width = canvas.offsetWidth * 2;
-    const H = canvas.height = 220 * 2;
-    ctx.scale(2, 2);
-    ctx.clearRect(0, 0, W/2, H/2);
-
-    if (history.length === 0) {
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('暂无数据', W/4, H/4);
-        return;
-    }
-
-    const data = history.slice(0, 20).reverse();
-    const maxVal = Math.max(...data.map(d => d.count || getStockList(d).length), 1);
-    const chartW = W/2 - 40, chartH = H/2 - 40;
-    const barW = Math.min(30, chartW / data.length - 8);
-    const startX = 30;
-
-    ctx.strokeStyle = '#2a3142';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-        const y = 20 + (chartH / 4) * i;
-        ctx.beginPath();
-        ctx.moveTo(startX, y);
-        ctx.lineTo(W/2 - 10, y);
-        ctx.stroke();
-    }
-
-    data.forEach((item, i) => {
-        const val = item.count || getStockList(item).length;
-        const h = (val / maxVal) * chartH;
-        const x = startX + i * (barW + 8) + barW/2;
-        const y = 20 + chartH - h;
-
-        const grad = ctx.createLinearGradient(x, y, x, 20 + chartH);
-        grad.addColorStop(0, '#6366f1');
-        grad.addColorStop(1, 'rgba(99,102,241,0.3)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(x - barW/2, y, barW, h);
-
-        ctx.fillStyle = '#e0e6ed';
-        ctx.font = 'bold 11px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(val, x, y - 5);
-
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '9px sans-serif';
-        const date = (item.date || item.time || '').substring(5, 10);
-        ctx.fillText(date, x, 20 + chartH + 14);
-    });
-}
-
-function renderFreqChart() {
-    const canvas = document.getElementById('freqChart');
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width = canvas.offsetWidth * 2;
-    const H = canvas.height = 220 * 2;
-    ctx.scale(2, 2);
-    ctx.clearRect(0, 0, W/2, H/2);
-
-    if (history.length === 0) {
-        ctx.fillStyle = '#8b95a7';
-        ctx.font = '13px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('暂无数据', W/4, H/4);
-        return;
-    }
-
-    const freq = {};
-    history.forEach(item => {
-        getStockList(item).forEach(s => {
-            const key = s.name || s.code;
-            freq[key] = (freq[key] || 0) + 1;
-        });
-    });
-
-    const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    if (sorted.length === 0) return;
-
-    const maxVal = sorted[0][1];
-    const barH = Math.min(16, (H/2 - 40) / sorted.length - 4);
-    const startY = 20;
-
-    sorted.forEach((item, i) => {
-        const y = startY + i * (barH + 6);
-        const w = (item[1] / maxVal) * (W/2 - 100);
-        ctx.fillStyle = '#6366f1';
-        ctx.fillRect(80, y, w, barH);
-        ctx.fillStyle = '#e0e6ed';
-        ctx.font = '11px sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(item[0].substring(0, 6), 75, y + barH/2 + 4);
-        ctx.fillStyle = '#8b95a7';
-        ctx.textAlign = 'left';
-        ctx.fillText(item[1] + '次', 85 + w, y + barH/2 + 4);
-    });
-}
-
-function renderHistory() {
-    const container = document.getElementById('historyList');
-    if (history.length === 0) {
-        container.innerHTML = `<div class="empty-state">
-            <div class="icon">📋</div>
-            <div class="text">暂无选股历史记录</div>
-            <div class="hint">使用智能选股器保存选股结果后，将在此处显示</div>
-        </div>`;
-        return;
-    }
-
-    container.innerHTML = history.map((item, idx) => {
-        const stocks = getStockList(item);
-        const count = item.count || stocks.length;
-        const date = item.date || item.time || '--';
-        const strategy = item.strategy || '五维共振';
-        const stocksHtml = stocks.map(s => `
-            <div class="stock-chip">
-                <div>
-                    <div class="name">${s.name || s.code}</div>
-                    <div class="code">${s.code || ''}</div>
-                </div>
-                ${s.score ? `<div class="score">${s.score}</div>` : ''}
-            </div>
-        `).join('');
-
-        return `<div class="history-item" data-idx="${idx}">
-            <div class="history-header" onclick="toggleDetail(${idx})">
-                <div class="history-left">
-                    <span class="history-date">${date}</span>
-                    <span class="history-strategy">${strategy}</span>
-                </div>
-                <div class="history-right">
-                    <span class="history-count"><span class="num">${count}</span>只入选</span>
-                    <span class="expand-icon">▼</span>
-                </div>
-            </div>
-            <div class="history-detail">
-                <div class="stock-grid">${stocksHtml}</div>
-            </div>
-        </div>`;
-    }).join('');
-}
-
-function toggleDetail(idx) {
-    const item = document.querySelector(`.history-item[data-idx="${idx}"]`);
-    if (item) item.classList.toggle('expanded');
-}
-
-function exportHistory() {
-    if (history.length === 0) { showToast('暂无历史记录', 'error'); return; }
-    let csv = '日期,策略,股票代码,股票名称,评分\n';
-    history.forEach(item => {
-        const date = item.date || item.time || '';
-        const strategy = item.strategy || '五维共振';
-        getStockList(item).forEach(s => {
-            csv += `${date},${strategy},${s.code || ''},${s.name || ''},${s.score || ''}\n`;
-        });
-    });
-    const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `选股历史_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('导出成功');
-}
-
-async function clearHistory() {
-    if (!(await appConfirm('清空历史', '确定清空所有选股历史吗？此操作不可恢复。', true))) return;
-    history = [];
-    localStorage.removeItem(STORAGE_KEY);
-    renderAll();
-    showToast('历史已清空');
-}
-
-function renderAll() {
-    renderStats();
-    renderTrendChart();
-    renderFreqChart();
-    renderHistory();
-}
-
-loadHistory();
-renderAll();
-window.addEventListener('resize', () => { renderTrendChart(); renderFreqChart(); });
-</script>
-
-<!-- 移动端底部导航 -->
-<div class="mobile-bottom-nav">
-  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon">📊</span>看板</a>
-  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon">🎯</span>选股</a>
-  <a class="mobile-nav-item" href="./quote.html"><span class="icon">📈</span>行情</a>
-  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon">💼</span>持仓</a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon">🔔</span>预警</a>
-  <a class="mobile-nav-item" href="./mobile.html"><span class="icon">👤</span>我的</a>
-</div>
-<script>
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  var nav = document.querySelector('.mobile-bottom-nav');
-  if (nav) nav.style.display = 'flex';
-  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
-}
-</script>
-
-
-<script>
-/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
-(function () {
-  var busy = false;
-    if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', wrapTables);
-  } else {
-    wrapTables();
-  }
-  window.addEventListener('resize', wrapTables);
-  try {
-    new MutationObserver(function () {
-      clearTimeout(window.__mtsTimer);
-      window.__mtsTimer = setTimeout(wrapTables, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) {}
-})();
-</script>
-
-
-<!-- ===== APP DIALOG (P4.3) ===== -->
-<style>
-.ad-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;opacity:0;pointer-events:none;transition:opacity .2s}
-.ad-overlay.show{opacity:1;pointer-events:auto}
-.ad-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);width:100%;max-width:520px;background:var(--card,#1a1f2e);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));z-index:9001;transition:transform .26s ease;box-sizing:border-box;border-top:1px solid var(--border,#2a3142)}
-.ad-sheet.show{transform:translateX(-50%) translateY(0)}
-.ad-title{font-size:16px;font-weight:600;color:var(--text,#e0e6ed);margin-bottom:8px}
-.ad-msg{font-size:13px;line-height:1.7;color:#8b98ad;white-space:pre-line;margin-bottom:14px}
-.ad-input{display:none;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border,#2a3142);background:#11151c;color:#fff;font-size:16px;margin-bottom:12px}
-.ad-quick{display:none;gap:8px;margin-bottom:14px}
-.ad-quick button{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--border,#2a3142);background:transparent;color:#9fb4d0;font-size:13px}
-.ad-btns{display:flex;gap:10px}
-.ad-btns button{flex:1;min-height:46px;border-radius:11px;border:none;font-size:15px;font-weight:600}
-.ad-cancel{background:#20283a;color:#9fb4d0}
-.ad-ok{background:var(--accent,#6366f1);color:#fff}
-</style>
-<div class="ad-overlay" id="adOverlay"></div>
-<div class="ad-sheet" id="adSheet">
-  <div class="ad-title" id="adTitle"></div>
-  <div class="ad-msg" id="adMsg"></div>
-  <input class="ad-input" id="adInput" type="number" step="1">
-  <div class="ad-quick" id="adQuick">
-    <button type="button" onclick="__adQuick(0.25)">1/4</button>
-    <button type="button" onclick="__adQuick(0.5)">1/2</button>
-    <button type="button" onclick="__adQuick(1)">全部</button>
-  </div>
-  <div class="ad-btns">
-    <button class="ad-cancel" onclick="__adClose(false)">取消</button>
-    <button class="ad-ok" id="adOkBtn" onclick="__adClose(true)">确定</button>
-  </div>
-</div>
-<script>
-var __adRes = null, __adMax = 0;
-function appDialog(opt) {
-  return new Promise(function (resolve) {
-    __adRes = resolve;
-    document.getElementById('adTitle').textContent = opt.title || '';
-    document.getElementById('adMsg').textContent = opt.msg || '';
-    var inp = document.getElementById('adInput');
-    var q = document.getElementById('adQuick');
-    __adMax = opt.max || 0;
-    inp.style.display = opt.input ? 'block' : 'none';
-    inp.value = opt.value || '';
-    q.style.display = (opt.input && opt.quick) ? 'flex' : 'none';
-    var ok = document.getElementById('adOkBtn');
-    ok.textContent = opt.okText || '确定';
-    ok.style.background = opt.danger ? '#e5484d' : '';
-    document.getElementById('adOverlay').classList.add('show');
-    document.getElementById('adSheet').classList.add('show');
-  });
-}
-function __adQuick(ratio) {
-  var inp = document.getElementById('adInput');
-  if (__adMax) inp.value = String(Math.floor(__adMax * ratio));
-}
-function __adClose(ok) {
-  var inp = document.getElementById('adInput');
-  var isInput = inp.style.display !== 'none';
-  document.getElementById('adOverlay').classList.remove('show');
-  document.getElementById('adSheet').classList.remove('show');
-  var r = __adRes; __adRes = null;
-  if (r) r({ ok: ok, value: isInput ? inp.value : null });
-}
-function appConfirm(title, msg, danger) {
-  return appDialog({ title: title, msg: msg, danger: danger })
-    .then(function (r) { return !!r.ok; });
-}
-</script>
-
-<!-- Copyright -->
-<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.2 · © 2026 Moses 版权所有<br>
-  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
-</div>
-
 <!-- AST_COMMON_START -->
 <script>
 /* AST 公共层 - 单一实现，构建时内联进各页面（保持单文件打开即用） */
@@ -1487,5 +1087,412 @@ function appConfirm(title, msg, danger) {
 })(window);
 </script>
 <!-- AST_COMMON_END -->
+<style id="ast-nav6-fix">
+  .mobile-bottom-nav .icon svg, .bottom-nav .icon svg { width: 20px; height: 20px; display: block;
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mobile-bottom-nav .label, .bottom-nav .label { font-size: 10.5px; line-height: 1.2; }
+  @media (min-width: 1024px) { .bottom-nav { display: none; } }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>选股历史回顾 <span class="sub">五维共振 · 历史选股回溯</span></h1>
+        </div>
+        <div class="header-right">
+            <button class="btn" onclick="exportHistory()">📥 导出CSV</button>
+            <button class="btn btn-danger" onclick="clearHistory()">🗑️ 清空历史</button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="label">选股次数</div>
+            <div class="value accent" id="totalSessions">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">累计入选</div>
+            <div class="value" id="totalPicks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">日均入选</div>
+            <div class="value" id="avgPicks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">覆盖股票</div>
+            <div class="value warn" id="uniqueStocks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">最高入选</div>
+            <div class="value up" id="maxPicks">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">最近选股</div>
+            <div class="value" id="lastDate" style="font-size:16px">--</div>
+        </div>
+    </div>
+
+    <div class="chart-row">
+        <div class="chart-card">
+            <h3>入选数量趋势</h3>
+            <canvas id="trendChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>高频入选股票 TOP10</h3>
+            <canvas id="freqChart"></canvas>
+        </div>
+    </div>
+
+    <div class="section-title">历史记录</div>
+    <div id="historyList"></div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const STORAGE_KEY = 'astock_selection_history';
+let history = [];
+
+function loadHistory() {
+    try {
+        history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch(e) { history = []; }
+}
+
+
+function getStockList(item) {
+    if (item.stocks && Array.isArray(item.stocks)) {
+        return item.stocks.map(s => typeof s === 'string' ? {name: s, code: s} : {name: s.name || s.code, code: s.code || s.name, score: s.score});
+    }
+    return [];
+}
+
+function renderStats() {
+    if (history.length === 0) return;
+
+    const totalPicks = history.reduce((sum, item) => sum + (item.count || getStockList(item).length), 0);
+    const allStocks = [];
+    history.forEach(item => {
+        getStockList(item).forEach(s => allStocks.push(s.code || s.name));
+    });
+    const uniqueStocks = new Set(allStocks).size;
+    const maxPicks = Math.max(...history.map(item => item.count || getStockList(item).length));
+    const dates = history.map(item => item.date || item.time || '').filter(d => d);
+    const lastDate = dates[0] || '--';
+
+    document.getElementById('totalSessions').textContent = history.length;
+    document.getElementById('totalPicks').textContent = totalPicks;
+    document.getElementById('avgPicks').textContent = (totalPicks / history.length).toFixed(1);
+    document.getElementById('uniqueStocks').textContent = uniqueStocks;
+    document.getElementById('maxPicks').textContent = maxPicks;
+    document.getElementById('lastDate').textContent = lastDate.length > 10 ? lastDate.substring(0, 10) : lastDate;
+}
+
+function renderTrendChart() {
+    const canvas = document.getElementById('trendChart');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth * 2;
+    const H = canvas.height = 220 * 2;
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, W/2, H/2);
+
+    if (history.length === 0) {
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无数据', W/4, H/4);
+        return;
+    }
+
+    const data = history.slice(0, 20).reverse();
+    const maxVal = Math.max(...data.map(d => d.count || getStockList(d).length), 1);
+    const chartW = W/2 - 40, chartH = H/2 - 40;
+    const barW = Math.min(30, chartW / data.length - 8);
+    const startX = 30;
+
+    ctx.strokeStyle = '#2a3142';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const y = 20 + (chartH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(startX, y);
+        ctx.lineTo(W/2 - 10, y);
+        ctx.stroke();
+    }
+
+    data.forEach((item, i) => {
+        const val = item.count || getStockList(item).length;
+        const h = (val / maxVal) * chartH;
+        const x = startX + i * (barW + 8) + barW/2;
+        const y = 20 + chartH - h;
+
+        const grad = ctx.createLinearGradient(x, y, x, 20 + chartH);
+        grad.addColorStop(0, '#6366f1');
+        grad.addColorStop(1, 'rgba(99,102,241,0.3)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x - barW/2, y, barW, h);
+
+        ctx.fillStyle = '#e0e6ed';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(val, x, y - 5);
+
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '9px sans-serif';
+        const date = (item.date || item.time || '').substring(5, 10);
+        ctx.fillText(date, x, 20 + chartH + 14);
+    });
+}
+
+function renderFreqChart() {
+    const canvas = document.getElementById('freqChart');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = canvas.offsetWidth * 2;
+    const H = canvas.height = 220 * 2;
+    ctx.scale(2, 2);
+    ctx.clearRect(0, 0, W/2, H/2);
+
+    if (history.length === 0) {
+        ctx.fillStyle = '#8b95a7';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('暂无数据', W/4, H/4);
+        return;
+    }
+
+    const freq = {};
+    history.forEach(item => {
+        getStockList(item).forEach(s => {
+            const key = s.name || s.code;
+            freq[key] = (freq[key] || 0) + 1;
+        });
+    });
+
+    const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    if (sorted.length === 0) return;
+
+    const maxVal = sorted[0][1];
+    const barH = Math.min(16, (H/2 - 40) / sorted.length - 4);
+    const startY = 20;
+
+    sorted.forEach((item, i) => {
+        const y = startY + i * (barH + 6);
+        const w = (item[1] / maxVal) * (W/2 - 100);
+        ctx.fillStyle = '#6366f1';
+        ctx.fillRect(80, y, w, barH);
+        ctx.fillStyle = '#e0e6ed';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(item[0].substring(0, 6), 75, y + barH/2 + 4);
+        ctx.fillStyle = '#8b95a7';
+        ctx.textAlign = 'left';
+        ctx.fillText(item[1] + '次', 85 + w, y + barH/2 + 4);
+    });
+}
+
+function renderHistory() {
+    const container = document.getElementById('historyList');
+    if (history.length === 0) {
+        container.innerHTML = `<div class="empty-state">
+            <div class="icon">📋</div>
+            <div class="text">暂无选股历史记录</div>
+            <div class="hint">使用智能选股器保存选股结果后，将在此处显示</div>
+        </div>`;
+        return;
+    }
+
+    container.innerHTML = history.map((item, idx) => {
+        const stocks = getStockList(item);
+        const count = item.count || stocks.length;
+        const date = item.date || item.time || '--';
+        const strategy = item.strategy || '五维共振';
+        const stocksHtml = stocks.map(s => `
+            <div class="stock-chip">
+                <div>
+                    <div class="name">${s.name || s.code}</div>
+                    <div class="code">${s.code || ''}</div>
+                </div>
+                ${s.score ? `<div class="score">${s.score}</div>` : ''}
+            </div>
+        `).join('');
+
+        return `<div class="history-item" data-idx="${idx}">
+            <div class="history-header" onclick="toggleDetail(${idx})">
+                <div class="history-left">
+                    <span class="history-date">${date}</span>
+                    <span class="history-strategy">${strategy}</span>
+                </div>
+                <div class="history-right">
+                    <span class="history-count"><span class="num">${count}</span>只入选</span>
+                    <span class="expand-icon">▼</span>
+                </div>
+            </div>
+            <div class="history-detail">
+                <div class="stock-grid">${stocksHtml}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function toggleDetail(idx) {
+    const item = document.querySelector(`.history-item[data-idx="${idx}"]`);
+    if (item) item.classList.toggle('expanded');
+}
+
+function exportHistory() {
+    if (history.length === 0) { showToast('暂无历史记录', 'error'); return; }
+    let csv = '日期,策略,股票代码,股票名称,评分\n';
+    history.forEach(item => {
+        const date = item.date || item.time || '';
+        const strategy = item.strategy || '五维共振';
+        getStockList(item).forEach(s => {
+            csv += `${date},${strategy},${s.code || ''},${s.name || ''},${s.score || ''}\n`;
+        });
+    });
+    const blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `选股历史_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('导出成功');
+}
+
+async function clearHistory() {
+    if (!(await appConfirm('清空历史', '确定清空所有选股历史吗？此操作不可恢复。', true))) return;
+    history = [];
+    localStorage.removeItem(STORAGE_KEY);
+    renderAll();
+    showToast('历史已清空');
+}
+
+function renderAll() {
+    renderStats();
+    renderTrendChart();
+    renderFreqChart();
+    renderHistory();
+}
+
+loadHistory();
+renderAll();
+window.addEventListener('resize', () => { renderTrendChart(); renderFreqChart(); });
+</script>
+
+<!-- 移动端底部导航 -->
+<div class="mobile-bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
+</div>
+<script>
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  var nav = document.querySelector('.mobile-bottom-nav');
+  if (nav) nav.style.display = 'flex';
+  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
+}
+</script>
+
+
+<script>
+/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
+(function () {
+  var busy = false;
+    if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapTables);
+  } else {
+    wrapTables();
+  }
+  window.addEventListener('resize', wrapTables);
+  try {
+    new MutationObserver(function () {
+      clearTimeout(window.__mtsTimer);
+      window.__mtsTimer = setTimeout(wrapTables, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+</script>
+
+
+<!-- ===== APP DIALOG (P4.3) ===== -->
+<style>
+.ad-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;opacity:0;pointer-events:none;transition:opacity .2s}
+.ad-overlay.show{opacity:1;pointer-events:auto}
+.ad-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%) translateY(105%);width:100%;max-width:520px;background:var(--card,#1a1f2e);border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));z-index:9001;transition:transform .26s ease;box-sizing:border-box;border-top:1px solid var(--border,#2a3142)}
+.ad-sheet.show{transform:translateX(-50%) translateY(0)}
+.ad-title{font-size:16px;font-weight:600;color:var(--text,#e0e6ed);margin-bottom:8px}
+.ad-msg{font-size:13px;line-height:1.7;color:#8b98ad;white-space:pre-line;margin-bottom:14px}
+.ad-input{display:none;width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--border,#2a3142);background:#11151c;color:#fff;font-size:16px;margin-bottom:12px}
+.ad-quick{display:none;gap:8px;margin-bottom:14px}
+.ad-quick button{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--border,#2a3142);background:transparent;color:#9fb4d0;font-size:13px}
+.ad-btns{display:flex;gap:10px}
+.ad-btns button{flex:1;min-height:46px;border-radius:11px;border:none;font-size:15px;font-weight:600}
+.ad-cancel{background:#20283a;color:#9fb4d0}
+.ad-ok{background:var(--accent,#6366f1);color:#fff}
+</style>
+<div class="ad-overlay" id="adOverlay"></div>
+<div class="ad-sheet" id="adSheet">
+  <div class="ad-title" id="adTitle"></div>
+  <div class="ad-msg" id="adMsg"></div>
+  <input class="ad-input" id="adInput" type="number" step="1">
+  <div class="ad-quick" id="adQuick">
+    <button type="button" onclick="__adQuick(0.25)">1/4</button>
+    <button type="button" onclick="__adQuick(0.5)">1/2</button>
+    <button type="button" onclick="__adQuick(1)">全部</button>
+  </div>
+  <div class="ad-btns">
+    <button class="ad-cancel" onclick="__adClose(false)">取消</button>
+    <button class="ad-ok" id="adOkBtn" onclick="__adClose(true)">确定</button>
+  </div>
+</div>
+<script>
+var __adRes = null, __adMax = 0;
+function appDialog(opt) {
+  return new Promise(function (resolve) {
+    __adRes = resolve;
+    document.getElementById('adTitle').textContent = opt.title || '';
+    document.getElementById('adMsg').textContent = opt.msg || '';
+    var inp = document.getElementById('adInput');
+    var q = document.getElementById('adQuick');
+    __adMax = opt.max || 0;
+    inp.style.display = opt.input ? 'block' : 'none';
+    inp.value = opt.value || '';
+    q.style.display = (opt.input && opt.quick) ? 'flex' : 'none';
+    var ok = document.getElementById('adOkBtn');
+    ok.textContent = opt.okText || '确定';
+    ok.style.background = opt.danger ? '#e5484d' : '';
+    document.getElementById('adOverlay').classList.add('show');
+    document.getElementById('adSheet').classList.add('show');
+  });
+}
+function __adQuick(ratio) {
+  var inp = document.getElementById('adInput');
+  if (__adMax) inp.value = String(Math.floor(__adMax * ratio));
+}
+function __adClose(ok) {
+  var inp = document.getElementById('adInput');
+  var isInput = inp.style.display !== 'none';
+  document.getElementById('adOverlay').classList.remove('show');
+  document.getElementById('adSheet').classList.remove('show');
+  var r = __adRes; __adRes = null;
+  if (r) r({ ok: ok, value: isInput ? inp.value : null });
+}
+function appConfirm(title, msg, danger) {
+  return appDialog({ title: title, msg: msg, danger: danger })
+    .then(function (r) { return !!r.ok; });
+}
+</script>
+
+<!-- Copyright -->
+<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
+  v4.8.3 · © 2026 Moses 版权所有<br>
+  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
+</div>
+
+
 </body>
 </html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.2';</script>
+<script>window.APP_VERSION = '4.8.3';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -121,6 +121,13 @@ body {
   }
   .mpc-tag.green { background: rgba(0,181,120,0.15); color: #00b578; }
   .mpc-tag.blue { background: rgba(22,119,255,0.15); color: #1677ff; }
+  .mpc-more {
+    display: block; width: calc(100% - 20px); margin: 10px auto 4px; padding: 12px;
+    background: rgba(129,140,248,0.14); color: #a5b4fc; border: 1px solid rgba(129,140,248,0.35);
+    border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .mpc-more:active { background: rgba(129,140,248,0.24); }
+  @media (max-width: 768px) { .results-note { display: none; } }
   .mpc-score-badge {
     display: inline-block; padding: 1px 6px; border-radius: 8px;
     font-size: 10px; font-weight: 600; margin-left: 6px;
@@ -302,1022 +309,6 @@ body {
 <!-- AST_STYLE_END -->
 <link rel="stylesheet" href="./ast-ui.css">
 <script src="./ast-ui.js" defer></script>
-</head>
-<body>
-<div class="sp-segbar">
-  <div class="ast-seg" id="spSeg" style="margin:0">
-    <button type="button" class="on" data-pane="pick">策略选股</button>
-    <button type="button" data-pane="quote">行情自选</button>
-  </div>
-</div>
-<div id="panePick">
-
-<div class="header">
-  <div>
-    <h1>🎯 智能选股器</h1>
-    <div class="subtitle">五维共振 · 精选版｜四条件加减分（PE / 涨跌 / 量比 / 成交额）+ 均线门槛｜75只龙头池</div>
-  </div>
-  <div>
-    <button class="btn btn-secondary" onclick="resetFilters()">重置条件</button>
-    <button class="btn btn-secondary" onclick="saveResults()" style="margin-left:8px">💾 保存结果</button>
-    <a class="btn btn-secondary" href="./ai-picker.html" style="margin-left:8px;text-decoration:none">🤖 AI 研判</a>
-    <button class="btn btn-primary" onclick="runScreening()" style="margin-left:8px">开始选股</button>
-  </div>
-</div>
-
-<!-- 全市场切换与实时查询 -->
-<div id="marketBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)">
-  <button type="button" class="mkt-tab active" data-market="CN" onclick="switchMarket('CN')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--accent);background:rgba(99,102,241,.16);color:#c7c9ff;font-size:13px;cursor:pointer">A股</button>
-  <button type="button" class="mkt-tab" data-market="HK" onclick="switchMarket('HK')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg-sec);color:var(--text-sec);font-size:13px;cursor:pointer">港股</button>
-  <button type="button" class="mkt-tab" data-market="US" onclick="switchMarket('US')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg-sec);color:var(--text-sec);font-size:13px;cursor:pointer">美股</button>
-  <input id="pickerSearch" type="search" inputmode="search" placeholder="搜索代码/名称（AAPL、600519）" style="flex:1;min-width:180px;min-height:36px;padding:0 11px;background:var(--bg-sec);border:1px solid var(--border);border-radius:18px;color:var(--text);font-size:13px;outline:none">
-  <button type="button" onclick="pickerSearch()" style="min-height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer">查询</button>
-  <span id="dataFreshness" style="font-size:11px;color:var(--text-sec)"></span>
-</div>
-
-<!-- 策略模板 -->
-<div class="strategy-cards">
-  <div class="strategy-card active" data-strategy="conservative" onclick="selectStrategy(this)">
-    <div class="strategy-name">🛡️ 保守型</div>
-    <div class="strategy-desc">低估值+高ROE+低波动</div>
-  </div>
-  <div class="strategy-card" data-strategy="balanced" onclick="selectStrategy(this)">
-    <div class="strategy-name">⚖️ 稳健型</div>
-    <div class="strategy-desc">四条件均衡+评分≥70</div>
-  </div>
-  <div class="strategy-card" data-strategy="aggressive" onclick="selectStrategy(this)">
-    <div class="strategy-name">🚀 激进型</div>
-    <div class="strategy-desc">高成长+技术突破+放量</div>
-  </div>
-</div>
-
-<!-- 统计栏 -->
-<div class="stats-bar">
-  <div class="stat-card">
-    <div class="stat-label">股票池总数</div>
-    <div class="stat-value" id="totalCount">75</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">符合条件</div>
-    <div class="stat-value up" id="matchCount">--</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">平均评分</div>
-    <div class="stat-value" id="avgScore">--</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">平均PE</div>
-    <div class="stat-value" id="avgPE">--</div>
-  </div>
-</div>
-
-<div class="main-layout">
-  <!-- 移动端筛选按钮 -->
-  <button class="filter-toggle" onclick="toggleFilter()">⚙️ 筛选条件</button>
-  <div class="filter-overlay" id="filterOverlay" onclick="toggleFilter()"></div>
-  
-  <!-- 筛选面板 -->
-  <div class="filter-panel" id="filterPanel">
-    <div class="filter-section">
-      <div class="filter-title">📊 板块筛选</div>
-      <div class="checkbox-group" id="sectorGroup">
-        <label class="checkbox-item active"><input type="checkbox" value="all" checked>全部</label>
-      </div>
-    </div>
-
-    <div class="filter-section">
-      <div class="filter-title">⭐ 评分（四条件）</div>
-      <div class="filter-row">
-        <div class="filter-label">综合评分区间</div>
-        <div class="range-row">
-          <input type="number" class="filter-input" id="minScore" placeholder="最低" value="0">
-          <span class="range-sep">-</span>
-          <input type="number" class="filter-input" id="maxScore" placeholder="最高" value="100">
-        </div>
-      </div>
-      <div class="filter-row">
-        <div class="filter-label">基本面评分≥</div>
-        <input type="number" class="filter-input" id="minFundamental" placeholder="0-100" value="0">
-      </div>
-      <div class="filter-row">
-        <div class="filter-label">技术面评分≥</div>
-        <input type="number" class="filter-input" id="minTechnical" placeholder="0-100" value="0">
-      </div>
-    </div>
-
-    <div class="filter-section">
-      <div class="filter-title">💰 估值条件</div>
-      <div class="filter-row">
-        <div class="filter-label">PE区间</div>
-        <div class="range-row">
-          <input type="number" class="filter-input" id="minPE" placeholder="最低" value="0">
-          <span class="range-sep">-</span>
-          <input type="number" class="filter-input" id="maxPE" placeholder="最高" value="100">
-        </div>
-      </div>
-      <div class="filter-row">
-        <div class="filter-label">PE分位≤</div>
-        <input type="number" class="filter-input" id="maxPEPct" placeholder="0-100" value="100">
-      </div>
-    </div>
-
-    <div class="filter-section">
-      <div class="filter-title">📈 技术形态</div>
-      <div class="checkbox-group" id="techGroup">
-        <label class="checkbox-item"><input type="checkbox" value="bull">多头排列（实时K线）</label>
-        <label class="checkbox-item"><input type="checkbox" value="pullback">阴线回踩</label>
-        <label class="checkbox-item"><input type="checkbox" value="shrink">缩量调整</label>
-        <label class="checkbox-item"><input type="checkbox" value="volume">温和放量</label>
-      </div>
-    </div>
-
-    <div class="filter-section">
-      <div class="filter-title">📊 行情条件</div>
-      <div class="filter-row">
-        <div class="filter-label">今日涨跌幅(%)</div>
-        <div class="range-row">
-          <input type="number" class="filter-input" id="minChange" placeholder="最低" value="-10">
-          <span class="range-sep">~</span>
-          <input type="number" class="filter-input" id="maxChange" placeholder="最高" value="10">
-        </div>
-      </div>
-      <div class="filter-row">
-        <div class="filter-label">换手率≥(%)</div>
-        <input type="number" class="filter-input" id="minTurnover" placeholder="换手率%" value="0">
-      </div>
-      <div class="filter-row">
-        <div class="filter-label">量比≥</div>
-        <input type="number" class="filter-input" id="minVolumeRatio" placeholder="0" value="0" step="0.1">
-      </div>
-    </div>
-
-    <div class="filter-section">
-      <div class="filter-title">⚠️ 风险排除</div>
-      <div class="checkbox-group">
-        <label class="checkbox-item active"><input type="checkbox" value="noST" checked>排除ST</label>
-        <label class="checkbox-item active"><input type="checkbox" value="noHighPE" checked>排除高PE(>80)</label>
-      </div>
-    </div>
-
-    <!-- 快捷预设 -->
-    <div class="filter-section">
-      <div class="filter-title">⚡ 快捷预设</div>
-      <div class="checkbox-group" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-        <label class="checkbox-item" onclick="applyPreset('highScore')">🏆 高分优选</label>
-        <label class="checkbox-item" onclick="applyPreset('lowPE')">💰 低估值</label>
-        <label class="checkbox-item" onclick="applyPreset('techBreak')">📈 技术突破</label>
-        <label class="checkbox-item" onclick="applyPreset('hotSector')">🔥 热门板块</label>
-      </div>
-    </div>
-
-    <div class="btn-group">
-      <button class="btn btn-secondary" style="flex:1" onclick="resetFilters()">重置</button>
-      <button class="btn btn-primary" style="flex:1" onclick="runScreening()">选股</button>
-    </div>
-  </div>
-
-  <!-- 结果面板 -->
-  <div class="result-panel">
-    <div id="resultArea">
-      <div class="loading">
-        <div class="spinner"></div>
-        <div>正在加载股票数据...</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 移动端卡片式结果 -->
-<div class="mobile-result-cards" id="mobileResultCards"></div>
-
-<script>
-// 股票池（81只）
-const watchlist = [
-  {code:'600519',name:'贵州茅台',sector:'食品饮料'},{code:'000858',name:'五粮液',sector:'食品饮料'},
-  {code:'601318',name:'中国平安',sector:'金融'},{code:'600036',name:'招商银行',sector:'金融'},
-  {code:'601398',name:'工商银行',sector:'金融'},{code:'601288',name:'农业银行',sector:'金融'},
-  {code:'600000',name:'浦发银行',sector:'金融'},{code:'601988',name:'中国银行',sector:'金融'},
-  {code:'601628',name:'中国人寿',sector:'金融'},{code:'600030',name:'中信证券',sector:'金融'},
-  {code:'000333',name:'美的集团',sector:'家电'},{code:'000651',name:'格力电器',sector:'家电'},
-  {code:'600690',name:'海尔智家',sector:'家电'},{code:'000568',name:'泸州老窖',sector:'食品饮料'},
-  {code:'000596',name:'古井贡酒',sector:'食品饮料'},{code:'600887',name:'伊利股份',sector:'食品饮料'},
-  {code:'000661',name:'长春高新',sector:'医药'},{code:'600276',name:'恒瑞医药',sector:'医药'},
-  {code:'300760',name:'迈瑞医疗',sector:'医药'},{code:'000538',name:'云南白药',sector:'医药'},
-  {code:'600436',name:'片仔癀',sector:'医药'},{code:'300015',name:'爱尔眼科',sector:'医药'},
-  {code:'002594',name:'比亚迪',sector:'汽车'},{code:'600104',name:'上汽集团',sector:'汽车'},
-  {code:'601238',name:'广汽集团',sector:'汽车'},{code:'000625',name:'长安汽车',sector:'汽车'},
-  {code:'300750',name:'宁德时代',sector:'新能源'},{code:'002460',name:'赣锋锂业',sector:'新能源'},
-  {code:'002466',name:'天齐锂业',sector:'新能源'},{code:'601012',name:'隆基绿能',sector:'新能源'},
-  {code:'002129',name:'TCL中环',sector:'新能源'},{code:'300274',name:'阳光电源',sector:'新能源'},
-  {code:'600031',name:'三一重工',sector:'机械'},{code:'000425',name:'徐工机械',sector:'机械'},
-  {code:'601100',name:'恒立液压',sector:'机械'},{code:'600585',name:'海螺水泥',sector:'建筑'},
-  {code:'601668',name:'中国建筑',sector:'建筑'},{code:'601390',name:'中国中铁',sector:'建筑'},
-  {code:'601857',name:'中国石油',sector:'石油'},{code:'600028',name:'中国石化',sector:'石油'},
-  {code:'601088',name:'中国神华',sector:'煤炭'},{code:'601225',name:'陕西煤业',sector:'煤炭'},
-  {code:'600188',name:'兖矿能源',sector:'煤炭'},{code:'601899',name:'紫金矿业',sector:'有色'},
-  {code:'002460',name:'赣锋锂业',sector:'有色'},{code:'603799',name:'华友钴业',sector:'有色'},
-  {code:'000898',name:'鞍钢股份',sector:'钢铁'},{code:'600019',name:'宝钢股份',sector:'钢铁'},
-  {code:'000063',name:'中兴通讯',sector:'通信'},{code:'600050',name:'中国联通',sector:'通信'},
-  {code:'601728',name:'中国电信',sector:'通信'},{code:'002230',name:'科大讯飞',sector:'软件'},
-  {code:'300033',name:'同花顺',sector:'软件'},{code:'600588',name:'用友网络',sector:'软件'},
-  {code:'002415',name:'海康威视',sector:'电子制造'},{code:'002241',name:'歌尔股份',sector:'电子制造'},
-  {code:'000725',name:'京东方A',sector:'电子制造'},{code:'600703',name:'三安光电',sector:'半导体'},
-  {code:'603501',name:'韦尔股份',sector:'半导体'},{code:'002371',name:'北方华创',sector:'半导体'},
-  {code:'688981',name:'中芯国际',sector:'半导体'},{code:'002049',name:'紫光国微',sector:'半导体'},
-  {code:'603986',name:'兆易创新',sector:'半导体'},{code:'002156',name:'通富微电',sector:'半导体'},
-  {code:'600745',name:'闻泰科技',sector:'半导体'},{code:'300782',name:'卓胜微',sector:'半导体'},
-  {code:'688012',name:'中微公司',sector:'半导体'},{code:'002594',name:'比亚迪',sector:'汽车'},
-  {code:'300059',name:'东方财富',sector:'金融'},{code:'002714',name:'牧原股份',sector:'农业'},
-  {code:'000876',name:'新希望',sector:'农业'},{code:'600438',name:'通威股份',sector:'农业'},
-  {code:'000063',name:'中兴通讯',sector:'通信'},{code:'300059',name:'东方财富',sector:'金融'},
-  {code:'601668',name:'中国建筑',sector:'建筑'},{code:'601988',name:'中国银行',sector:'金融'},
-  {code:'000001',name:'平安银行',sector:'金融'},{code:'601166',name:'兴业银行',sector:'金融'},
-  {code:'600036',name:'招商银行',sector:'金融'},{code:'601328',name:'交通银行',sector:'金融'},
-  {code:'600016',name:'民生银行',sector:'金融'},{code:'601939',name:'建设银行',sector:'金融'},
-  {code:'601398',name:'工商银行',sector:'金融'},{code:'601288',name:'农业银行',sector:'金融'}
-];
-
-// 去重：三大市场股票池（全部来自实时行情接口，不再依赖静态快照）
-const CN_POOL = [...new Map(watchlist.map(s => [s.code, s])).values()];
-const HK_POOL = [
-  {code:'09988',name:'阿里巴巴-W',sector:'互联网'},{code:'00700',name:'腾讯控股',sector:'互联网'},
-  {code:'03690',name:'美团-W',sector:'互联网'},{code:'01810',name:'小米集团-W',sector:'电子'},
-  {code:'00981',name:'中芯国际',sector:'半导体'},{code:'01211',name:'比亚迪股份',sector:'汽车'},
-  {code:'02318',name:'中国平安',sector:'金融'},{code:'00939',name:'建设银行',sector:'金融'},
-  {code:'00883',name:'中国海洋石油',sector:'能源'},{code:'01088',name:'中国神华',sector:'能源'},
-  {code:'00388',name:'香港交易所',sector:'金融'},{code:'02015',name:'理想汽车-W',sector:'汽车'}
-];
-const US_POOL = [
-  {code:'AAPL',name:'苹果',sector:'科技'},{code:'NVDA',name:'英伟达',sector:'半导体'},
-  {code:'MSFT',name:'微软',sector:'科技'},{code:'GOOGL',name:'谷歌',sector:'互联网'},
-  {code:'AMZN',name:'亚马逊',sector:'互联网'},{code:'META',name:'Meta',sector:'互联网'},
-  {code:'TSLA',name:'特斯拉',sector:'汽车'},{code:'AVGO',name:'博通',sector:'半导体'},
-  {code:'AMD',name:'AMD',sector:'半导体'},{code:'NFLX',name:'奈飞',sector:'互联网'},
-  {code:'JPM',name:'摩根大通',sector:'金融'},{code:'BAC',name:'美国银行',sector:'金融'},
-  {code:'JNJ',name:'强生',sector:'医药'},{code:'UNH',name:'联合健康',sector:'医药'},
-  {code:'XOM',name:'埃克森美孚',sector:'能源'},{code:'COST',name:'好市多',sector:'消费'},
-  {code:'WMT',name:'沃尔玛',sector:'消费'},{code:'V',name:'Visa',sector:'金融'},
-  {code:'CRM',name:'赛富时',sector:'科技'},{code:'ORCL',name:'甲骨文',sector:'科技'}
-];
-let uniqueStocks = CN_POOL;
-let currentMarket = 'CN';
-let currentSymbol = '';
-let allData = [];
-let currentStrategy = 'balanced';
-let lastResults = [];
-
-function poolFor(market) { return market === 'US' ? US_POOL : market === 'HK' ? HK_POOL : CN_POOL; }
-
-async function switchMarket(market, keepSymbol) {
-  if (!['CN','HK','US'].includes(market)) return;
-  currentMarket = market;
-  uniqueStocks = poolFor(market);
-  document.querySelectorAll('.mkt-tab').forEach(b => {
-    const active = b.dataset.market === market;
-    b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
-    b.style.background = active ? 'rgba(99,102,241,.16)' : 'var(--bg-sec)';
-    b.style.color = active ? '#c7c9ff' : 'var(--text-sec)';
-    b.classList.toggle('active', active);
-  });
-  document.getElementById('totalCount').textContent = uniqueStocks.length;
-  const group = document.getElementById('sectorGroup');
-  if (group) {
-    group.innerHTML = '<label class="checkbox-item active"><input type="checkbox" value="all" checked>全部</label>';
-    const oldInit = typeof initSectors === 'function';
-    if (oldInit) initSectors();
-  }
-  allData = [];
-  if (!keepSymbol) currentSymbol = '';
-  await runScreening();
-}
-
-async function pickerSearch() {
-  const q = (document.getElementById('pickerSearch').value || '').trim();
-  if (!q) { showToast('请输入股票代码或名称'); return; }
-  const direct = window.AST.normalizeSymbol(q);
-  if (direct && /^[A-Z0-9.]{4,}$/i.test(q)) {
-    if (direct.market !== currentMarket) await switchMarket(direct.market, true);
-    currentSymbol = direct.symbol;
-    uniqueStocks = [{code:direct.code, name:direct.code, sector:'查询结果'}];
-    allData = [];
-    await runScreening();
-    showToast('已查询 ' + direct.code);
-    return;
-  }
-  const rows = await window.AST.searchSymbols(q, 8);
-  if (!rows.length) { showToast('未找到匹配股票', 'error'); return; }
-  if (rows[0].market !== currentMarket) await switchMarket(rows[0].market, true);
-  currentSymbol = rows[0].symbol;
-  uniqueStocks = rows.map(r => ({code:r.code, name:r.name, sector:'查询结果'}));
-  allData = [];
-  await runScreening();
-  showToast('已找到 ' + rows.length + ' 只，按实时行情筛选');
-}
-
-// 筛选面板开关（移动端）
-function toggleFilter() {
-  const panel = document.getElementById('filterPanel');
-  const overlay = document.getElementById('filterOverlay');
-  panel.classList.toggle('open');
-  overlay.classList.toggle('show');
-}
-
-// 移动端卡片渲染（同花顺风格）
-function renderMobileCards(data) {
-  const container = document.getElementById('mobileResultCards');
-  if (!container) return;
-  lastResults = data;
-  
-  let html = '<div style="background:var(--bg-sec);border:1px solid var(--border);border-radius:10px;overflow:hidden">';
-  data.slice(0, 50).forEach(item => {
-    const pct = item.f3 ? Number(item.f3) / 100 : 0;
-    const price = item.f2 ? Number(item.f2) / 100 : 0;
-    const changeClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-    const scoreClass = item.score >= 75 ? 'high' : item.score >= 60 ? 'mid' : 'low';
-    
-    // 标签
-    let tags = '';
-    if (item.score >= 75) tags += '<span class="mpc-tag">高分</span>';
-    if (item.pe > 0 && item.pe < 15) tags += '<span class="mpc-tag green">低PE</span>';
-    if (pct > -2 && pct < 0) tags += '<span class="mpc-tag blue">回踩</span>';
-    
-    html += `<div class="mobile-pick-card" onclick="viewDetail('${item.stock.code}')">
-      <div class="mpc-left">
-        <div class="mpc-name-row">
-          <span class="mpc-name">${item.stock.name}</span>
-          <span class="mpc-code">${item.stock.code}</span>
-          <span class="mpc-score-badge ${scoreClass}">${item.score}分</span>
-        </div>
-        <div class="mpc-sector">${item.stock.sector} · PE ${item.pe > 0 ? item.pe.toFixed(1) : '--'}</div>
-        ${tags ? `<div class="mpc-tags">${tags}</div>` : ''}
-      </div>
-      <div class="mpc-right">
-        <div class="mpc-price">${price.toFixed(2)}</div>
-        <div class="mpc-change ${changeClass}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</div>
-      </div>
-    </div>`;
-  });
-  html += '</div>';
-  
-  if (data.length > 50) {
-    html += `<div style="text-align:center;padding:12px;color:var(--text-sec);font-size:12px">仅显示前50只，共${data.length}只符合</div>`;
-  }
-  
-  container.innerHTML = html;
-}
-
-// 快捷预设
-function applyPreset(type) {
-  if (type === 'highScore') {
-    document.getElementById('minScore').value = 60;
-    document.getElementById('maxPE').value = 80;
-  } else if (type === 'lowPE') {
-    document.getElementById('minScore').value = 0;
-    document.getElementById('maxPE').value = 30;
-  } else if (type === 'techBreak') {
-    document.getElementById('minScore').value = 55;
-    document.getElementById('minVolumeRatio').value = 1.5;
-    document.getElementById('minChange').value = 0;
-  } else if (type === 'hotSector') {
-    document.getElementById('minScore').value = 55;
-    document.getElementById('minChange').value = 1;
-    document.getElementById('minVolumeRatio').value = 1.2;
-  }
-  runScreening();
-}
-// 初始化板块列表
-function initSectors() {
-  const sectors = [...new Set(uniqueStocks.map(s => s.sector))];
-  const group = document.getElementById('sectorGroup');
-  sectors.forEach(sector => {
-    const label = document.createElement('label');
-    label.className = 'checkbox-item';
-    label.innerHTML = `<input type="checkbox" value="${sector}">${sector}`;
-    group.appendChild(label);
-  });
-  bindSectorGroup();
-}
-
-// 板块勾选：统一走事件委托 —— 之前给"全部"之外的标签逐个挂 onclick，切市场重建列表时
-// "全部"拿不到处理器，导致"全部"点不动、和具体板块同时高亮（用户看到的"冲突"）
-function bindSectorGroup() {
-  const group = document.getElementById('sectorGroup');
-  if (!group || group.__sectorBound) return;
-  group.__sectorBound = true;
-  group.addEventListener('click', function (e) {
-    const label = e.target.closest ? e.target.closest('.checkbox-item') : null;
-    if (!label || !group.contains(label)) return;
-    e.preventDefault();
-    const items = Array.prototype.slice.call(group.querySelectorAll('.checkbox-item'));
-    const valOf = l => { const i = l.querySelector('input'); return i ? i.value : ''; };
-    const allLabel = items.filter(l => valOf(l) === 'all')[0];
-    const setOne = (l, on) => { l.classList.toggle('active', on); const i = l.querySelector('input'); if (i) i.checked = on; };
-    if (valOf(label) === 'all') {
-      items.forEach(l => setOne(l, l === label));
-    } else {
-      setOne(label, !label.classList.contains('active'));
-      if (allLabel) setOne(allLabel, false);
-      if (!items.some(l => l.classList.contains('active'))) {
-        if (allLabel) setOne(allLabel, true);
-      }
-    }
-    if (typeof runScreening === 'function') runScreening();
-  });
-}
-
-// 选择策略模板
-function selectStrategy(el) {
-  document.querySelectorAll('.strategy-card').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  currentStrategy = el.dataset.strategy;
-  applyStrategy();
-}
-
-// 应用策略模板
-function applyStrategy() {
-  const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
-  if (currentStrategy === 'conservative') {
-    setVal('minScore', 70); setVal('maxPE', 20); setVal('minVolumeRatio', 0);
-  } else if (currentStrategy === 'balanced') {
-    setVal('minScore', 60); setVal('maxPE', 50); setVal('minVolumeRatio', 0);
-  } else if (currentStrategy === 'aggressive') {
-    setVal('minScore', 50); setVal('maxPE', 100); setVal('minVolumeRatio', 1.2);
-  }
-  if (typeof runScreening === 'function') runScreening();
-}
-
-// 加载实时行情：统一走 AST 公共层（本地 /api/quote 优先，线上脚本直连）
-async function loadData(force) {
-  const symbols = uniqueStocks.map(s => {
-    const t = window.AST.normalizeSymbol(s.code);
-    return t ? t.symbol : s.code;
-  });
-  const quotes = await window.AST.fetchQuotes(symbols);
-  const stamp = document.getElementById('dataFreshness');
-  if (stamp) {
-    const src = quotes.length ? (quotes[0].source || '') : '--';
-    stamp.textContent = `实时 ${quotes.length}/${symbols.length} · ${src} · ${new Date().toLocaleTimeString('zh-CN')}`;
-  }
-  // 下游筛选沿用旧字段命名，这里把真实值换算回 EastMoney 的放大口径。
-  return quotes.map(q => ({
-    f12: q.code, f13: q.market, f14: q.name,
-    f2: q.price * 100, f3: q.change_pct * 100, f9: q.pe * 100,
-    f23: q.pb * 100, f8: q.turnover * 100, f6: q.amount,
-    f10: q.vol_ratio ? q.vol_ratio * 100 : (q.turnover > 0 ? 100 : 0),
-    f15: q.high * 100, f16: q.low * 100, f17: q.open * 100, f18: q.prev_close * 100,
-    pe: q.pe, turnover: q.turnover, amount: q.amount, volume: q.volume,
-    market: q.market, symbol: q.symbol, quoteTime: q.time
-  }));
-}
-
-// 计算简单评分
-function calcSimpleScore(d) {
-  let score = 50;
-  const pe = d.f9 ? Number(d.f9) / 100 : 0;
-  const pct = d.f3 ? Number(d.f3) / 100 : 0;
-  const volRatio = d.f10 ? Number(d.f10) / 100 : 0;
-
-  // PE评分（越低越好）
-  if (pe > 0 && pe < 15) score += 15;
-  else if (pe > 0 && pe < 30) score += 10;
-  else if (pe > 0 && pe < 50) score += 5;
-
-  // 涨跌幅（温和上涨加分）
-  if (pct > -3 && pct < 0) score += 10;
-  else if (pct >= 0 && pct < 2) score += 5;
-
-  // 量比（温和放量加分）
-  if (volRatio >= 1 && volRatio <= 2) score += 10;
-
-  // 成交额
-  if (d.f6 && Number(d.f6) > 1e8) score += 5;
-
-  return Math.min(100, Math.max(0, score));
-}
-
-// 基本面分：用实时 PE/PB/成交额计算，不依赖静态财务快照
-function calcFundScore(d) {
-  let s = 50;
-  const pe = d.pe || 0;
-  if (pe > 0 && pe < 15) s += 20;
-  else if (pe > 0 && pe < 30) s += 10;
-  if (d.pb > 0 && d.pb < 2) s += 10;
-  if (d.amount > 1e8) s += 10;
-  return Math.min(100, Math.max(0, s));
-}
-
-// 技术面分：实时K线推导均线、多头排列与量比
-async function enrichTechnical(items, options) {
-  options = options || {};
-  const need = options.needTechnical || options.needVolume;
-  if (!need) return items;
-  const targets = items.slice(0, 60);
-  const rows = await AST.batchRun(targets, async function (item) {
-    const lines = await AST.memo('kline:' + item.symbol, 60000,
-      function () { return AST.getKline(item.symbol, 45); });
-    const closes = lines.map(l => parseFloat(String(l).split(',')[2])).filter(v => isFinite(v) && v > 0);
-    const vols = lines.map(l => parseFloat(String(l).split(',')[5])).filter(v => isFinite(v));
-    const avg = function (arr, n) {
-      const part = arr.slice(-n);
-      return part.length ? part.reduce((a, b) => a + b, 0) / part.length : 0;
-    };
-    const last = closes.length ? closes[closes.length - 1] : 0;
-    const ma5 = avg(closes, 5), ma10 = avg(closes, 10), ma20 = avg(closes, 20);
-    const bull = !!(ma5 && ma10 && ma20 && ma5 > ma10 && ma10 > ma20 && last >= ma5);
-    let tech = 50;
-    if (bull) tech += 20;
-    if (last && ma20 && last > ma20) tech += 15;
-    if (ma5 && ma10 && ma5 > ma10) tech += 10;
-    if (closes.length > 6 && closes[closes.length - 1] > closes[closes.length - 6]) tech += 5;
-    const recentVol = avg(vols, 2);
-    const baseVol = avg(vols.slice(0, -2), 5);
-    const volRatio = baseVol > 0 ? recentVol / baseVol : 0;
-    return { symbol: item.symbol, bull: bull, techScore: Math.min(100, tech), volRatio: volRatio };
-  }, { size: 6, delay: 30 });
-  const map = {};
-  rows.forEach(r => { if (r && r.symbol) map[r.symbol] = r; });
-  return items.map(item => Object.assign(item, map[item.symbol] || {}));
-}
-
-// 执行选股
-async function runScreening() {
-  document.getElementById('resultArea').innerHTML = '<div class="loading"><div class="spinner"></div><div>正在选股...</div></div>';
-
-  if (allData.length === 0) {
-    try {
-      allData = await loadData(true);
-    } catch (e) {
-      document.getElementById('resultArea').innerHTML =
-        '<div class="empty-state"><div class="icon">⚠️</div><div>实时行情获取失败</div><div style="font-size:12px;margin-top:8px">' +
-        String(e && e.message || e) + '</div></div>';
-      return;
-    }
-  }
-
-  // 获取筛选条件（全部来自实时行情 / 实时K线）
-  const minScore = Number(document.getElementById('minScore').value) || 0;
-  const maxScore = Number(document.getElementById('maxScore').value) || 100;
-  const minFundamental = Number(document.getElementById('minFundamental').value) || 0;
-  const minTechnical = Number(document.getElementById('minTechnical').value) || 0;
-  const maxPEPct = Number(document.getElementById('maxPEPct').value) || 100;
-  const minTurnover = Number(document.getElementById('minTurnover').value) || 0;
-  const minPE = Number(document.getElementById('minPE').value) || 0;
-  const maxPE = Number(document.getElementById('maxPE').value) || 100;
-  // 以下条件此前只被读取、未参与过滤，本轮接线生效
-  const elMinChange = document.getElementById('minChange');
-  const elMaxChange = document.getElementById('maxChange');
-  const minChange = (elMinChange && elMinChange.value !== '') ? Number(elMinChange.value) : -10;
-  const maxChange = (elMaxChange && elMaxChange.value !== '') ? Number(elMaxChange.value) : 10;
-  const minVolumeRatio = Number(document.getElementById('minVolumeRatio').value) || 0;
-  const cbST = document.querySelector('input[value="noST"]');
-  const cbHighPE = document.querySelector('input[value="noHighPE"]');
-  const excludeST = !cbST || cbST.checked;
-  const excludeHighPE = !cbHighPE || cbHighPE.checked;
-
-  // 选中的板块
-  const selectedSectors = [];
-  document.querySelectorAll('#sectorGroup input:checked').forEach(input => {
-    if (input.value !== 'all') selectedSectors.push(input.value);
-  });
-
-  // 技术形态
-  const techConditions = [];
-  document.querySelectorAll('#techGroup input:checked').forEach(input => techConditions.push(input.value));
-
-  // 筛选
-  const validPEsAll = allData.map(d => d.pe).filter(v => v > 0).sort((a, b) => a - b);
-  let filtered = allData.map(d => {
-    const stock = uniqueStocks.find(s => s.code === d.f12);
-    if (!stock) return null;
-    const score = calcSimpleScore(d);
-    const pe = d.pe || 0;
-    const pct = d.f3 ? Number(d.f3) / 100 : 0;
-    const turnover = d.turnover || 0;
-    let pePct = 100;
-    if (pe > 0 && validPEsAll.length) {
-      const lower = validPEsAll.filter(v => v <= pe).length;
-      pePct = Math.round(lower / validPEsAll.length * 100);
-    }
-    return {
-      ...d, stock, score, pe, pct, turnover, pePct,
-      fundamental: calcFundScore({ pe: pe, pb: d.pb || 0, amount: d.amount || 0 }),
-      volRatio: d.volRatio || 0,
-      bull: false, techScore: 0
-    };
-  }).filter(item => {
-    if (!item) return false;
-    if (selectedSectors.length > 0 && !selectedSectors.includes(item.stock.sector)) return false;
-    if (item.score < minScore || item.score > maxScore) return false;
-    if (item.fundamental < minFundamental) return false;
-    if (item.pePct > maxPEPct) return false;
-    if (item.pe > 0 && (item.pe < minPE || item.pe > maxPE)) return false;
-    if (excludeHighPE && item.pe > 0 && item.pe > 80) return false;
-    if (excludeST && /ST/i.test(item.stock.name)) return false;
-    if (item.pct < minChange || item.pct > maxChange) return false;
-    if (item.turnover > 0 && item.turnover < minTurnover) return false;
-    for (const t of techConditions) {
-      if (t === 'pullback' && !(item.pct >= -3 && item.pct <= -1)) return false;
-    }
-    return true;
-  });
-
-  // 技术面相关条件按实时K线补齐（仅在前置筛选后执行，控制请求量）
-  const needTechnical = minTechnical > 0 || techConditions.includes('bull');
-  const needVolume = minVolumeRatio > 0 || techConditions.includes('shrink') || techConditions.includes('volume');
-  if (needTechnical || needVolume) {
-    filtered = await enrichTechnical(filtered, { needTechnical, needVolume });
-    filtered = filtered.filter(item => {
-      if (item.techScore && item.techScore < minTechnical) return false;
-      if (techConditions.includes('bull') && !item.bull) return false;
-      if (techConditions.includes('shrink') && !(item.volRatio > 0 && item.volRatio < 1)) return false;
-      if (techConditions.includes('volume') && !(item.volRatio >= 1 && item.volRatio <= 2)) return false;
-      if (item.volRatio > 0 && item.volRatio < minVolumeRatio) return false;
-      return true;
-    });
-  }
-
-  // 按评分排序
-  filtered.sort((a, b) => b.score - a.score);
-
-  // 更新统计
-  document.getElementById('matchCount').textContent = filtered.length;
-  document.getElementById('avgScore').textContent = filtered.length > 0 ? (filtered.reduce((s, i) => s + i.score, 0) / filtered.length).toFixed(1) : '--';
-  const validPEs = filtered.filter(i => i.pe > 0).map(i => i.pe);
-  document.getElementById('avgPE').textContent = validPEs.length > 0 ? (validPEs.reduce((s, p) => s + p, 0) / validPEs.length).toFixed(1) : '--';
-
-  // 渲染结果
-  renderResults(filtered);
-  renderMobileCards(filtered);
-}
-
-// 渲染结果
-function renderResults(data) {
-  if (data.length === 0) {
-    document.getElementById('resultArea').innerHTML = `
-      <div class="empty-state">
-        <div class="icon">🔍</div>
-        <div>没有符合条件的股票</div>
-        <div style="font-size:12px;margin-top:8px">请尝试放宽筛选条件</div>
-      </div>`;
-    return;
-  }
-
-  let html = '<table class="result-table"><thead><tr>';
-  html += '<th>代码</th><th>名称</th><th>板块</th>';
-  html += '<th class="nums">评分</th><th class="nums">现价</th><th class="nums">涨跌幅</th>';
-  html += '<th class="nums">成交额(亿)</th><th class="nums">量比</th>';
-  html += '<th class="nums">PE</th><th>选股理由</th><th>操作</th>';
-  html += '</tr></thead><tbody>';
-
-  data.slice(0, 50).forEach(item => {
-    const pct = item.f3 ? Number(item.f3) / 100 : 0;
-    const price = item.f2 ? Number(item.f2) / 100 : 0;
-    const scoreClass = item.score >= 75 ? 'score-high' : item.score >= 60 ? 'score-mid' : 'score-low';
-
-    // 选股理由
-    const reasons = [];
-    if (item.score >= 75) reasons.push('高分');
-    if (item.pe > 0 && item.pe < 15) reasons.push('低PE');
-    if (pct > -3 && pct < 0) reasons.push('阴线回踩');
-    if (item.f10 && Number(item.f10)/100 >= 1 && Number(item.f10)/100 <= 2) reasons.push('温和放量');
-
-    html += '<tr>';
-    html += `<td style="color:var(--text-sec);font-variant-numeric:tabular-nums">${item.stock.code}</td>`;
-    html += `<td><strong>${item.stock.name}</strong></td>`;
-    html += `<td style="color:var(--text-sec)">${item.stock.sector}</td>`;
-    html += `<td class="nums"><span class="score-badge ${scoreClass}">${item.score}</span></td>`;
-    html += `<td class="nums">${price.toFixed(2)}</td>`;
-    html += `<td class="nums" style="color:${pct >= 0 ? 'var(--up)' : 'var(--down)'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>`;
-    const volRatio = item.f10 ? Number(item.f10) / 100 : 0;
-    html += `<td class="nums">${item.f6 ? (Number(item.f6) / 1e8).toFixed(2) : '--'}</td>`;
-    html += `<td class="nums">${volRatio > 0 ? volRatio.toFixed(2) : '--'}</td>`;
-    html += `<td class="nums">${item.pe > 0 ? item.pe.toFixed(1) : '--'}</td>`;
-    html += `<td><div class="reason-tags">${reasons.map(r => `<span class="reason-tag">${r}</span>`).join('')}</div></td>`;
-    html += `<td style="white-space:nowrap">
-      <button class="action-btn" onclick="viewDetail('${item.stock.code}')">详情</button>
-      <button class="action-btn action-fav" onclick="addFavorite('${item.stock.code}','${item.stock.name}')">+自选</button>
-    </td>`;
-    html += '</tr>';
-  });
-
-  html += '</tbody></table>';
-  if (data.length > 50) {
-    html += `<div style="text-align:center;padding:12px;color:var(--text-sec);font-size:12px">仅显示前50只，共${data.length}只符合条件</div>`;
-  }
-  document.getElementById('resultArea').innerHTML = html;
-}
-
-// 重置筛选
-function resetFilters() {
-  document.getElementById('minScore').value = 0;
-  document.getElementById('maxScore').value = 100;
-  document.getElementById('minFundamental').value = 0;
-  document.getElementById('minTechnical').value = 0;
-  document.getElementById('minPE').value = 0;
-  document.getElementById('maxPE').value = 100;
-  document.getElementById('maxPEPct').value = 100;
-  document.querySelectorAll('#sectorGroup .checkbox-item').forEach(item => {
-    item.classList.remove('active');
-    item.querySelector('input').checked = false;
-  });
-  const allItem = document.querySelector('#sectorGroup input[value="all"]');
-  if (allItem) {
-    allItem.checked = true;
-    const lb = allItem.closest('.checkbox-item');
-    if (lb) lb.classList.add('active');
-  }
-  document.querySelectorAll('#techGroup .checkbox-item').forEach(item => {
-    item.classList.remove('active');
-    item.querySelector('input').checked = false;
-  });
-  runScreening();
-}
-
-// 保存选股结果
-function saveResults() {
-  const rows = document.querySelectorAll('.result-table tbody tr');
-  if (rows.length === 0) { showToast('没有可保存的选股结果'); return; }
-  const stocks = [];
-  rows.forEach(row => {
-    const cells = row.querySelectorAll('td');
-    if (cells.length >= 3) {
-      stocks.push({
-        code: cells[0].textContent.trim(),
-        name: cells[1].textContent.trim(),
-        sector: cells[2].textContent.trim()
-      });
-    }
-  });
-  const history = JSON.parse(localStorage.getItem('astock_selection_history') || '[]');
-  history.unshift({
-    date: new Date().toLocaleString('zh-CN'),
-    strategy: currentStrategy,
-    count: stocks.length,
-    stocks: stocks.map(s => s.name)
-  });
-  localStorage.setItem('astock_selection_history', JSON.stringify(history.slice(0, 50)));
-  showToast(`✅ 已保存 ${stocks.length} 只选股结果`);
-}
-
-// 查看详情（跳转到看板）
-function viewDetail(code) {
-  const item = lastResults.find(r => r.stock.code === code);
-  if (!item) { showToast('未找到 ' + code + ' 详情'); return; }
-  const pct = item.f3 ? Number(item.f3) / 100 : 0;
-  const price = item.f2 ? Number(item.f2) / 100 : 0;
-  const pctClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
-  const score = item.score || 0;
-  const scoreClass = score >= 75 ? 'high' : score >= 60 ? 'mid' : 'low';
-
-  document.getElementById('detailBody').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-      <div>
-        <div style="font-size:20px;font-weight:700">${item.stock.name}</div>
-        <div style="font-size:12px;color:var(--text-sec);margin-top:2px">${item.stock.code} · ${item.stock.sector}</div>
-      </div>
-      <div class="mpc-score-badge ${scoreClass}" style="font-size:16px;padding:6px 14px">${score}分</div>
-    </div>
-    <div style="display:flex;gap:12px;margin-bottom:16px">
-      <div style="flex:1;text-align:center;background:var(--bg-sec);border-radius:10px;padding:12px">
-        <div style="font-size:22px;font-weight:700" class="${pctClass}">${price.toFixed(2)}</div>
-        <div style="font-size:11px;color:var(--text-sec)">现价</div>
-      </div>
-      <div style="flex:1;text-align:center;background:var(--bg-sec);border-radius:10px;padding:12px">
-        <div style="font-size:22px;font-weight:700" class="${pctClass}">${pct>=0?'+':''}${pct.toFixed(2)}%</div>
-        <div style="font-size:11px;color:var(--text-sec)">涨跌幅</div>
-      </div>
-    </div>
-    <div style="background:var(--bg-sec);border-radius:10px;padding:14px;margin-bottom:16px">
-      <div style="font-size:13px;font-weight:600;margin-bottom:10px">五维数据</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">
-        <div>PE(TTM)</div><div style="text-align:right;font-weight:600">${item.pe>0?item.pe.toFixed(1):'--'}</div>
-        <div>ROE</div><div style="text-align:right;font-weight:600">${item.roe?item.roe.toFixed(1)+'%':'--'}</div>
-        <div>营收增长</div><div style="text-align:right;font-weight:600">${item.revenueGrow?item.revenueGrow.toFixed(1)+'%':'--'}</div>
-        <div>净利润增长</div><div style="text-align:right;font-weight:600">${item.profitGrow?item.profitGrow.toFixed(1)+'%':'--'}</div>
-      </div>
-    </div>
-    <div style="display:flex;gap:10px">
-      <button onclick="addFavorite('${item.stock.code}','${item.stock.name}');closeDetail()" style="flex:1;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;font-weight:600">+ 加入自选</button>
-      <button onclick="openQuote('${item.symbol || item.stock.code}')" style="flex:1;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:14px">K线走势</button>
-    </div>
-  `;
-  document.getElementById('detailSheet').classList.add('show');
-  document.getElementById('detailOverlay').classList.add('show');
-}
-function openQuote(symbol) {
-  const t = window.AST.normalizeSymbol(symbol);
-  location.href = './quote.html?symbol=' + encodeURIComponent(t ? t.symbol : symbol);
-}
-
-function closeDetail(){
-  document.getElementById('detailSheet').classList.remove('show');
-  document.getElementById('detailOverlay').classList.remove('show');
-}
-
-// 加入自选
-function addFavorite(code, name) {
-  const favorites = JSON.parse(localStorage.getItem('astock_favorites') || '[]');
-  if (!favorites.find(f => f.code === code)) {
-    const t = window.AST.normalizeSymbol(code);
-    const secid = t ? t.secid : ((code.startsWith('6') ? '1' : '0') + '.' + code);
-    favorites.push({ code, name, secid, symbol: t ? t.symbol : code,
-                     addTime: new Date().toLocaleString('zh-CN') });
-    localStorage.setItem('astock_favorites', JSON.stringify(favorites));
-    showToast(`✅ ${name} 已加入自选股`);
-  } else {
-    showToast(`⚠️ ${name} 已在自选股中`);
-  }
-}
-
-window.addEventListener('storage', function(e) {
-  if (e.key === 'astock_favorites') {
-    // 自选股已更新，刷新UI
-  }
-});
-
-// Toast提示
-
-// 初始化：支持从行情页 / 看板带 symbol 参数进入
-initSectors();
-(function () {
-  const params = new URLSearchParams(location.search);
-  const incoming = params.get('symbol') || params.get('code');
-  if (incoming) {
-    const t = window.AST.normalizeSymbol(incoming);
-    if (t) {
-      currentSymbol = t.symbol;
-      if (t.market !== currentMarket) {
-        currentMarket = t.market;
-        uniqueStocks = [{ code: t.code, name: t.code, sector: '查询结果' }];
-        document.getElementById('pickerSearch').value = t.code;
-      }
-    }
-  }
-  applyStrategy();
-  document.getElementById('totalCount').textContent = uniqueStocks.length;
-})();
-</script>
-
-</div><!-- /panePick -->
-
-<div id="paneQuote" hidden>
-  <iframe id="quoteFrame" title="行情自选" loading="lazy"></iframe>
-</div>
-<!-- 移动端底部导航 -->
-<div class="mobile-bottom-nav">
-  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
-  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
-  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
-  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
-  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
-  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
-</div>
-<script>
-if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-  var nav = document.querySelector('.mobile-bottom-nav');
-  if (nav) nav.style.display = 'flex';
-  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
-}
-</script>
-
-<!-- 个股详情 Bottom Sheet -->
-<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
-<div class="detail-sheet" id="detailSheet">
-  <div class="detail-handle"></div>
-  <div class="detail-header">
-    <span style="font-size:15px;font-weight:600">个股详情</span>
-    <span onclick="closeDetail()" style="font-size:22px;cursor:pointer;color:var(--text-sec)">&times;</span>
-  </div>
-  <div id="detailBody"></div>
-</div>
-<style>
-.detail-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:2500;opacity:0;pointer-events:none;transition:opacity .25s}
-.detail-overlay.show{opacity:1;pointer-events:auto}
-.detail-sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:500px;background:var(--bg);border-radius:20px 20px 0 0;z-index:2600;padding:8px 16px calc(20px + env(safe-area-inset-bottom));transition:transform .3s ease;max-height:80vh;overflow-y:auto}
-.detail-sheet.show{transform:translateX(-50%) translateY(0)}
-.detail-handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
-.detail-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.up{color:#f6465d}.down{color:#0ecb81}.flat{color:var(--text-sec)}
-
-/* ===== MOBILE APP UI v3 —— 统一手机端框架（自动注入） ===== */
-/* 平板/手机：底部 Tab 一律显示 */
-@media (max-width: 768px) {
-  .mobile-bottom-nav { display: flex !important; }
-}
-/* 触屏设备：触摸目标 >=44px，输入框 16px 防 iOS 自动缩放 */
-@media (pointer: coarse) {
-  button, .btn, .action-btn, .filter-toggle, .sector-tag, .quick-tag, .tab-btn,
-  .mobile-nav-item, .nav-item, .menu-item { min-height: 44px; }
-  input[type="text"], input[type="number"], input[type="search"], input[type="date"], select, textarea { font-size: 16px !important; }
-}
-/* 手机竖屏精细适配（覆盖 360–480px 主流机型） */
-@media (max-width: 480px) {
-  html { -webkit-text-size-adjust: 100%; }
-  body { padding-left: 0 !important; padding-right: 0 !important; overflow-x: hidden; }
-  .container, .main-layout, .content, .wrap, .page {
-    padding-left: 12px !important; padding-right: 12px !important;
-    max-width: 100vw !important;
-  }
-  .header { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; }
-  .header h1 { font-size: 18px !important; line-height: 1.3; }
-  .header .sub, .header .subtitle { font-size: 11px !important; line-height: 1.45; }
-  .stats-bar, .stats-grid, .summary-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
-  .card, .panel, .stat-card, .strategy-card, .alert-card, .position-card, .result-card, .menu-list {
-    border-radius: 12px !important;
-  }
-  table { font-size: 12px !important; }
-  th { font-size: 11px !important; padding: 8px 5px !important; }
-  td { padding: 9px 5px !important; }
-  button, .btn { font-size: 13px !important; min-height: 40px; }
-  /* 底部 Tab：5 项均分，图标+文字，安全区留白 */
-  .mobile-bottom-nav {
-    display: flex !important;
-    position: fixed; bottom: 0; left: 0; right: 0;
-    align-items: stretch; justify-content: space-around;
-    background: rgba(18,23,32,0.97);
-    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
-    border-top: 1px solid rgba(255,255,255,0.09);
-    padding: 5px 2px calc(5px + env(safe-area-inset-bottom, 0px));
-    z-index: 1000; box-shadow: 0 -6px 24px rgba(0,0,0,0.35);
-  }
-  .mobile-nav-item {
-    flex: 1 1 0 !important; min-width: 0 !important;
-    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
-    gap: 1px; padding: 3px 0 !important; min-height: 46px;
-    font-size: 10.5px !important; font-weight: 600; letter-spacing: 0;
-    color: #8b95a7; text-decoration: none; position: relative;
-  }
-  .mobile-nav-item .icon { font-size: 20px !important; line-height: 1.1; }
-  .mobile-nav-item.active { color: #6366f1 !important; }
-  .mobile-nav-item.active::before {
-    content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
-    width: 20px; height: 3px; border-radius: 0 0 3px 3px; background: #6366f1;
-  }
-  /* mobile.html 自有 bottom-nav 也均分 */
-  .bottom-nav .nav-item { flex: 1 1 0; min-width: 0 !important; padding: 6px 0 !important; }
-  .bottom-nav .nav-item .icon { font-size: 20px; }
-  .bottom-nav .nav-item .label { font-size: 10.5px; }
-}
-/* 超窄屏（iPhone SE / 小屏安卓）进一步收敛 */
-@media (max-width: 390px) {
-  .header h1 { font-size: 17px !important; }
-  .mobile-nav-item { font-size: 10px !important; }
-  .mobile-nav-item .icon { font-size: 19px !important; }
-  th, td { padding-left: 4px !important; padding-right: 4px !important; }
-}
-
-/* ===== MOBILE APP UI v3.1 表格横滑 ===== */
-@media (max-width: 768px) {
-  .m-table-scroll {
-    overflow-x: auto; overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    max-width: 100%;
-    margin: 0 -2px;
-    padding: 0 2px;
-  }
-  .m-table-scroll table { min-width: 100%; }
-  .m-table-scroll::-webkit-scrollbar { height: 4px; }
-  .m-table-scroll::-webkit-scrollbar-thumb { background: rgba(120,130,150,0.45); border-radius: 2px; }
-}
-/* ===== /MOBILE APP UI v3.1 ===== */
-/* ===== /MOBILE APP UI v3 ===== */
-
-/* ===== v4.8.0 行情并入选股 ===== */
-.sp-segbar { position: sticky; top: 0; z-index: 70; background: var(--bg); padding: 10px 16px 8px; }
-.sp-segbar .ast-seg { margin: 0; }
-#paneQuote { padding: 0 0 8px; }
-#paneQuote[hidden] { display: none !important; }
-#paneQuote iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 420px; border: 0; background: transparent; }
-@media (min-width: 900px) { #paneQuote iframe { max-width: 560px; margin: 0 auto; } }
-</style>
-
-
-<script>
-/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
-(function () {
-  var busy = false;
-  function __wtRun() { if (typeof wrapTables === 'function') wrapTables(); }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', __wtRun);
-  } else {
-    setTimeout(__wtRun, 0);
-  }
-  window.addEventListener('resize', __wtRun);
-  try {
-    new MutationObserver(function () {
-      clearTimeout(window.__mtsTimer);
-      window.__mtsTimer = setTimeout(__wtRun, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-  } catch (e) {}
-})();
-</script>
-
-<!-- Copyright -->
-<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.2 · © 2026 Moses 版权所有<br>
-  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
-</div>
-
 <!-- AST_COMMON_START -->
 <script>
 /* AST 公共层 - 单一实现，构建时内联进各页面（保持单文件打开即用） */
@@ -2119,6 +1110,1034 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 })(window);
 </script>
 <!-- AST_COMMON_END -->
+</head>
+<body>
+<div class="sp-segbar">
+  <div class="ast-seg" id="spSeg" style="margin:0">
+    <button type="button" class="on" data-pane="pick">策略选股</button>
+    <button type="button" data-pane="quote">行情自选</button>
+  </div>
+</div>
+<div id="panePick">
+
+<div class="header">
+  <div>
+    <h1>🎯 智能选股器</h1>
+    <div class="subtitle">五维共振 · 精选版｜四条件加减分（PE / 涨跌 / 量比 / 成交额）+ 均线门槛｜75只龙头池</div>
+  </div>
+  <div>
+    <button class="btn btn-secondary" onclick="resetFilters()">重置条件</button>
+    <button class="btn btn-secondary" onclick="saveResults()" style="margin-left:8px">💾 保存结果</button>
+    <a class="btn btn-secondary" href="./ai-picker.html" style="margin-left:8px;text-decoration:none">🤖 AI 研判</a>
+    <button class="btn btn-primary" onclick="runScreening()" style="margin-left:8px">开始选股</button>
+  </div>
+</div>
+
+<!-- 全市场切换与实时查询 -->
+<div id="marketBar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border)">
+  <button type="button" class="mkt-tab active" data-market="CN" onclick="switchMarket('CN')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--accent);background:rgba(99,102,241,.16);color:#c7c9ff;font-size:13px;cursor:pointer">A股</button>
+  <button type="button" class="mkt-tab" data-market="HK" onclick="switchMarket('HK')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg-sec);color:var(--text-sec);font-size:13px;cursor:pointer">港股</button>
+  <button type="button" class="mkt-tab" data-market="US" onclick="switchMarket('US')" style="min-height:36px;padding:0 13px;border-radius:18px;border:1px solid var(--border);background:var(--bg-sec);color:var(--text-sec);font-size:13px;cursor:pointer">美股</button>
+  <input id="pickerSearch" type="search" inputmode="search" placeholder="搜索代码/名称（AAPL、600519）" style="flex:1;min-width:180px;min-height:36px;padding:0 11px;background:var(--bg-sec);border:1px solid var(--border);border-radius:18px;color:var(--text);font-size:13px;outline:none">
+  <button type="button" onclick="pickerSearch()" style="min-height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer">查询</button>
+  <span id="dataFreshness" style="font-size:11px;color:var(--text-sec)"></span>
+</div>
+
+<!-- 策略模板 -->
+<div class="strategy-cards">
+  <div class="strategy-card active" data-strategy="conservative" onclick="selectStrategy(this)">
+    <div class="strategy-name">🛡️ 保守型</div>
+    <div class="strategy-desc">低估值+高ROE+低波动</div>
+  </div>
+  <div class="strategy-card" data-strategy="balanced" onclick="selectStrategy(this)">
+    <div class="strategy-name">⚖️ 稳健型</div>
+    <div class="strategy-desc">四条件均衡+评分≥70</div>
+  </div>
+  <div class="strategy-card" data-strategy="aggressive" onclick="selectStrategy(this)">
+    <div class="strategy-name">🚀 激进型</div>
+    <div class="strategy-desc">高成长+技术突破+放量</div>
+  </div>
+</div>
+
+<!-- 统计栏 -->
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-label">股票池总数</div>
+    <div class="stat-value" id="totalCount">75</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">符合条件</div>
+    <div class="stat-value up" id="matchCount">--</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">平均评分</div>
+    <div class="stat-value" id="avgScore">--</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">平均PE</div>
+    <div class="stat-value" id="avgPE">--</div>
+  </div>
+</div>
+
+<div class="main-layout">
+  <!-- 移动端筛选按钮 -->
+  <button class="filter-toggle" onclick="toggleFilter()">⚙️ 筛选条件</button>
+  <div class="filter-overlay" id="filterOverlay" onclick="toggleFilter()"></div>
+  
+  <!-- 筛选面板 -->
+  <div class="filter-panel" id="filterPanel">
+    <div class="filter-section">
+      <div class="filter-title">📊 板块筛选</div>
+      <div class="checkbox-group" id="sectorGroup">
+        <label class="checkbox-item active"><input type="checkbox" value="all" checked>全部</label>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-title">⭐ 评分（四条件）</div>
+      <div class="filter-row">
+        <div class="filter-label">综合评分区间</div>
+        <div class="range-row">
+          <input type="number" class="filter-input" id="minScore" placeholder="最低" value="0">
+          <span class="range-sep">-</span>
+          <input type="number" class="filter-input" id="maxScore" placeholder="最高" value="100">
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">基本面评分≥</div>
+        <input type="number" class="filter-input" id="minFundamental" placeholder="0-100" value="0">
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">技术面评分≥</div>
+        <input type="number" class="filter-input" id="minTechnical" placeholder="0-100" value="0">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-title">💰 估值条件</div>
+      <div class="filter-row">
+        <div class="filter-label">PE区间</div>
+        <div class="range-row">
+          <input type="number" class="filter-input" id="minPE" placeholder="最低" value="0">
+          <span class="range-sep">-</span>
+          <input type="number" class="filter-input" id="maxPE" placeholder="最高" value="100">
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">PE分位≤</div>
+        <input type="number" class="filter-input" id="maxPEPct" placeholder="0-100" value="100">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-title">📈 技术形态</div>
+      <div class="checkbox-group" id="techGroup">
+        <label class="checkbox-item"><input type="checkbox" value="bull">多头排列（实时K线）</label>
+        <label class="checkbox-item"><input type="checkbox" value="pullback">阴线回踩</label>
+        <label class="checkbox-item"><input type="checkbox" value="shrink">缩量调整</label>
+        <label class="checkbox-item"><input type="checkbox" value="volume">温和放量</label>
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-title">📊 行情条件</div>
+      <div class="filter-row">
+        <div class="filter-label">今日涨跌幅(%)</div>
+        <div class="range-row">
+          <input type="number" class="filter-input" id="minChange" placeholder="最低" value="-10">
+          <span class="range-sep">~</span>
+          <input type="number" class="filter-input" id="maxChange" placeholder="最高" value="10">
+        </div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">换手率≥(%)</div>
+        <input type="number" class="filter-input" id="minTurnover" placeholder="换手率%" value="0">
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">量比≥</div>
+        <input type="number" class="filter-input" id="minVolumeRatio" placeholder="0" value="0" step="0.1">
+      </div>
+    </div>
+
+    <div class="filter-section">
+      <div class="filter-title">⚠️ 风险排除</div>
+      <div class="checkbox-group">
+        <label class="checkbox-item active"><input type="checkbox" value="noST" checked>排除ST</label>
+        <label class="checkbox-item active"><input type="checkbox" value="noHighPE" checked>排除高PE(>80)</label>
+      </div>
+    </div>
+
+    <!-- 快捷预设 -->
+    <div class="filter-section">
+      <div class="filter-title">⚡ 快捷预设</div>
+      <div class="checkbox-group" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+        <label class="checkbox-item" onclick="applyPreset('highScore')">🏆 高分优选</label>
+        <label class="checkbox-item" onclick="applyPreset('lowPE')">💰 低估值</label>
+        <label class="checkbox-item" onclick="applyPreset('techBreak')">📈 技术突破</label>
+        <label class="checkbox-item" onclick="applyPreset('hotSector')">🔥 热门板块</label>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn btn-secondary" style="flex:1" onclick="resetFilters()">重置</button>
+      <button class="btn btn-primary" style="flex:1" onclick="runScreening()">选股</button>
+    </div>
+  </div>
+
+  <!-- 结果面板 -->
+  <div class="result-panel">
+    <div id="resultArea">
+      <div class="loading">
+        <div class="spinner"></div>
+        <div>正在加载股票数据...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 移动端卡片式结果 -->
+<div class="mobile-result-cards" id="mobileResultCards"></div>
+
+<script>
+// 股票池（81只）
+const watchlist = [
+  {code:'600519',name:'贵州茅台',sector:'食品饮料'},{code:'000858',name:'五粮液',sector:'食品饮料'},
+  {code:'601318',name:'中国平安',sector:'金融'},{code:'600036',name:'招商银行',sector:'金融'},
+  {code:'601398',name:'工商银行',sector:'金融'},{code:'601288',name:'农业银行',sector:'金融'},
+  {code:'600000',name:'浦发银行',sector:'金融'},{code:'601988',name:'中国银行',sector:'金融'},
+  {code:'601628',name:'中国人寿',sector:'金融'},{code:'600030',name:'中信证券',sector:'金融'},
+  {code:'000333',name:'美的集团',sector:'家电'},{code:'000651',name:'格力电器',sector:'家电'},
+  {code:'600690',name:'海尔智家',sector:'家电'},{code:'000568',name:'泸州老窖',sector:'食品饮料'},
+  {code:'000596',name:'古井贡酒',sector:'食品饮料'},{code:'600887',name:'伊利股份',sector:'食品饮料'},
+  {code:'000661',name:'长春高新',sector:'医药'},{code:'600276',name:'恒瑞医药',sector:'医药'},
+  {code:'300760',name:'迈瑞医疗',sector:'医药'},{code:'000538',name:'云南白药',sector:'医药'},
+  {code:'600436',name:'片仔癀',sector:'医药'},{code:'300015',name:'爱尔眼科',sector:'医药'},
+  {code:'002594',name:'比亚迪',sector:'汽车'},{code:'600104',name:'上汽集团',sector:'汽车'},
+  {code:'601238',name:'广汽集团',sector:'汽车'},{code:'000625',name:'长安汽车',sector:'汽车'},
+  {code:'300750',name:'宁德时代',sector:'新能源'},{code:'002460',name:'赣锋锂业',sector:'新能源'},
+  {code:'002466',name:'天齐锂业',sector:'新能源'},{code:'601012',name:'隆基绿能',sector:'新能源'},
+  {code:'002129',name:'TCL中环',sector:'新能源'},{code:'300274',name:'阳光电源',sector:'新能源'},
+  {code:'600031',name:'三一重工',sector:'机械'},{code:'000425',name:'徐工机械',sector:'机械'},
+  {code:'601100',name:'恒立液压',sector:'机械'},{code:'600585',name:'海螺水泥',sector:'建筑'},
+  {code:'601668',name:'中国建筑',sector:'建筑'},{code:'601390',name:'中国中铁',sector:'建筑'},
+  {code:'601857',name:'中国石油',sector:'石油'},{code:'600028',name:'中国石化',sector:'石油'},
+  {code:'601088',name:'中国神华',sector:'煤炭'},{code:'601225',name:'陕西煤业',sector:'煤炭'},
+  {code:'600188',name:'兖矿能源',sector:'煤炭'},{code:'601899',name:'紫金矿业',sector:'有色'},
+  {code:'002460',name:'赣锋锂业',sector:'有色'},{code:'603799',name:'华友钴业',sector:'有色'},
+  {code:'000898',name:'鞍钢股份',sector:'钢铁'},{code:'600019',name:'宝钢股份',sector:'钢铁'},
+  {code:'000063',name:'中兴通讯',sector:'通信'},{code:'600050',name:'中国联通',sector:'通信'},
+  {code:'601728',name:'中国电信',sector:'通信'},{code:'002230',name:'科大讯飞',sector:'软件'},
+  {code:'300033',name:'同花顺',sector:'软件'},{code:'600588',name:'用友网络',sector:'软件'},
+  {code:'002415',name:'海康威视',sector:'电子制造'},{code:'002241',name:'歌尔股份',sector:'电子制造'},
+  {code:'000725',name:'京东方A',sector:'电子制造'},{code:'600703',name:'三安光电',sector:'半导体'},
+  {code:'603501',name:'韦尔股份',sector:'半导体'},{code:'002371',name:'北方华创',sector:'半导体'},
+  {code:'688981',name:'中芯国际',sector:'半导体'},{code:'002049',name:'紫光国微',sector:'半导体'},
+  {code:'603986',name:'兆易创新',sector:'半导体'},{code:'002156',name:'通富微电',sector:'半导体'},
+  {code:'600745',name:'闻泰科技',sector:'半导体'},{code:'300782',name:'卓胜微',sector:'半导体'},
+  {code:'688012',name:'中微公司',sector:'半导体'},{code:'002594',name:'比亚迪',sector:'汽车'},
+  {code:'300059',name:'东方财富',sector:'金融'},{code:'002714',name:'牧原股份',sector:'农业'},
+  {code:'000876',name:'新希望',sector:'农业'},{code:'600438',name:'通威股份',sector:'农业'},
+  {code:'000063',name:'中兴通讯',sector:'通信'},{code:'300059',name:'东方财富',sector:'金融'},
+  {code:'601668',name:'中国建筑',sector:'建筑'},{code:'601988',name:'中国银行',sector:'金融'},
+  {code:'000001',name:'平安银行',sector:'金融'},{code:'601166',name:'兴业银行',sector:'金融'},
+  {code:'600036',name:'招商银行',sector:'金融'},{code:'601328',name:'交通银行',sector:'金融'},
+  {code:'600016',name:'民生银行',sector:'金融'},{code:'601939',name:'建设银行',sector:'金融'},
+  {code:'601398',name:'工商银行',sector:'金融'},{code:'601288',name:'农业银行',sector:'金融'}
+];
+
+// 去重：三大市场股票池（全部来自实时行情接口，不再依赖静态快照）
+const CN_POOL = [...new Map(watchlist.map(s => [s.code, s])).values()];
+const HK_POOL = [
+  {code:'09988',name:'阿里巴巴-W',sector:'互联网'},{code:'00700',name:'腾讯控股',sector:'互联网'},
+  {code:'03690',name:'美团-W',sector:'互联网'},{code:'01810',name:'小米集团-W',sector:'电子'},
+  {code:'00981',name:'中芯国际',sector:'半导体'},{code:'01211',name:'比亚迪股份',sector:'汽车'},
+  {code:'02318',name:'中国平安',sector:'金融'},{code:'00939',name:'建设银行',sector:'金融'},
+  {code:'00883',name:'中国海洋石油',sector:'能源'},{code:'01088',name:'中国神华',sector:'能源'},
+  {code:'00388',name:'香港交易所',sector:'金融'},{code:'02015',name:'理想汽车-W',sector:'汽车'}
+];
+const US_POOL = [
+  {code:'AAPL',name:'苹果',sector:'科技'},{code:'NVDA',name:'英伟达',sector:'半导体'},
+  {code:'MSFT',name:'微软',sector:'科技'},{code:'GOOGL',name:'谷歌',sector:'互联网'},
+  {code:'AMZN',name:'亚马逊',sector:'互联网'},{code:'META',name:'Meta',sector:'互联网'},
+  {code:'TSLA',name:'特斯拉',sector:'汽车'},{code:'AVGO',name:'博通',sector:'半导体'},
+  {code:'AMD',name:'AMD',sector:'半导体'},{code:'NFLX',name:'奈飞',sector:'互联网'},
+  {code:'JPM',name:'摩根大通',sector:'金融'},{code:'BAC',name:'美国银行',sector:'金融'},
+  {code:'JNJ',name:'强生',sector:'医药'},{code:'UNH',name:'联合健康',sector:'医药'},
+  {code:'XOM',name:'埃克森美孚',sector:'能源'},{code:'COST',name:'好市多',sector:'消费'},
+  {code:'WMT',name:'沃尔玛',sector:'消费'},{code:'V',name:'Visa',sector:'金融'},
+  {code:'CRM',name:'赛富时',sector:'科技'},{code:'ORCL',name:'甲骨文',sector:'科技'}
+];
+let uniqueStocks = CN_POOL;
+let currentMarket = 'CN';
+let currentSymbol = '';
+let allData = [];
+let currentStrategy = 'balanced';
+let lastResults = [];
+let mobileShown = 15;      // 手机端首屏只渲染 15 张卡片，点「加载更多」分批追加
+const MOBILE_STEP = 15;
+
+function poolFor(market) { return market === 'US' ? US_POOL : market === 'HK' ? HK_POOL : CN_POOL; }
+
+async function switchMarket(market, keepSymbol) {
+  if (!['CN','HK','US'].includes(market)) return;
+  currentMarket = market;
+  uniqueStocks = poolFor(market);
+  document.querySelectorAll('.mkt-tab').forEach(b => {
+    const active = b.dataset.market === market;
+    b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+    b.style.background = active ? 'rgba(99,102,241,.16)' : 'var(--bg-sec)';
+    b.style.color = active ? '#c7c9ff' : 'var(--text-sec)';
+    b.classList.toggle('active', active);
+  });
+  document.getElementById('totalCount').textContent = uniqueStocks.length;
+  const group = document.getElementById('sectorGroup');
+  if (group) {
+    group.innerHTML = '<label class="checkbox-item active"><input type="checkbox" value="all" checked>全部</label>';
+    const oldInit = typeof initSectors === 'function';
+    if (oldInit) initSectors();
+  }
+  allData = [];
+  if (!keepSymbol) currentSymbol = '';
+  await runScreening();
+}
+
+async function pickerSearch() {
+  const q = (document.getElementById('pickerSearch').value || '').trim();
+  if (!q) { showToast('请输入股票代码或名称'); return; }
+  const direct = window.AST.normalizeSymbol(q);
+  if (direct && /^[A-Z0-9.]{4,}$/i.test(q)) {
+    if (direct.market !== currentMarket) await switchMarket(direct.market, true);
+    currentSymbol = direct.symbol;
+    uniqueStocks = [{code:direct.code, name:direct.code, sector:'查询结果'}];
+    allData = [];
+    await runScreening();
+    showToast('已查询 ' + direct.code);
+    return;
+  }
+  const rows = await window.AST.searchSymbols(q, 8);
+  if (!rows.length) { showToast('未找到匹配股票', 'error'); return; }
+  if (rows[0].market !== currentMarket) await switchMarket(rows[0].market, true);
+  currentSymbol = rows[0].symbol;
+  uniqueStocks = rows.map(r => ({code:r.code, name:r.name, sector:'查询结果'}));
+  allData = [];
+  await runScreening();
+  showToast('已找到 ' + rows.length + ' 只，按实时行情筛选');
+}
+
+// 筛选面板开关（移动端）
+function toggleFilter() {
+  const panel = document.getElementById('filterPanel');
+  const overlay = document.getElementById('filterOverlay');
+  panel.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+
+// 移动端卡片渲染（同花顺风格）
+function renderMobileCards(data) {
+  const container = document.getElementById('mobileResultCards');
+  if (!container) return;
+  if (data !== lastResults) mobileShown = MOBILE_STEP;
+  lastResults = data;
+  
+  let html = '<div style="background:var(--bg-sec);border:1px solid var(--border);border-radius:10px;overflow:hidden">';
+  data.slice(0, mobileShown).forEach(item => {
+    const pct = item.f3 ? Number(item.f3) / 100 : 0;
+    const price = item.f2 ? Number(item.f2) / 100 : 0;
+    const changeClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+    const scoreClass = item.score >= 75 ? 'high' : item.score >= 60 ? 'mid' : 'low';
+    
+    // 标签
+    let tags = '';
+    if (item.score >= 75) tags += '<span class="mpc-tag">高分</span>';
+    if (item.pe > 0 && item.pe < 15) tags += '<span class="mpc-tag green">低PE</span>';
+    if (pct > -2 && pct < 0) tags += '<span class="mpc-tag blue">回踩</span>';
+    
+    html += `<div class="mobile-pick-card" onclick="viewDetail('${item.stock.code}')">
+      <div class="mpc-left">
+        <div class="mpc-name-row">
+          <span class="mpc-name">${item.stock.name}</span>
+          <span class="mpc-code">${item.stock.code}</span>
+          <span class="mpc-score-badge ${scoreClass}">${item.score}分</span>
+        </div>
+        <div class="mpc-sector">${item.stock.sector} · PE ${item.pe > 0 ? item.pe.toFixed(1) : '--'}</div>
+        ${tags ? `<div class="mpc-tags">${tags}</div>` : ''}
+      </div>
+      <div class="mpc-right">
+        <div class="mpc-price">${price.toFixed(2)}</div>
+        <div class="mpc-change ${changeClass}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  
+  if (data.length > mobileShown) {
+    const rest = data.length - mobileShown;
+    html += `<button type="button" class="mpc-more" onclick="showMoreResults()">加载更多 ${Math.min(rest, MOBILE_STEP)} 只 · 剩余 ${rest} 只</button>`;
+  } else if (data.length > MOBILE_STEP) {
+    html += `<div style="text-align:center;padding:12px;color:var(--text-sec);font-size:12px">已显示全部 ${data.length} 只</div>`;
+  }
+  
+  container.innerHTML = html;
+}
+
+function showMoreResults() {
+  mobileShown += MOBILE_STEP;
+  renderMobileCards(lastResults);
+}
+
+// 快捷预设
+function applyPreset(type) {
+  if (type === 'highScore') {
+    document.getElementById('minScore').value = 60;
+    document.getElementById('maxPE').value = 80;
+  } else if (type === 'lowPE') {
+    document.getElementById('minScore').value = 0;
+    document.getElementById('maxPE').value = 30;
+  } else if (type === 'techBreak') {
+    document.getElementById('minScore').value = 55;
+    document.getElementById('minVolumeRatio').value = 1.5;
+    document.getElementById('minChange').value = 0;
+  } else if (type === 'hotSector') {
+    document.getElementById('minScore').value = 55;
+    document.getElementById('minChange').value = 1;
+    document.getElementById('minVolumeRatio').value = 1.2;
+  }
+  runScreening();
+}
+// 初始化板块列表
+function initSectors() {
+  const sectors = [...new Set(uniqueStocks.map(s => s.sector))];
+  const group = document.getElementById('sectorGroup');
+  sectors.forEach(sector => {
+    const label = document.createElement('label');
+    label.className = 'checkbox-item';
+    label.innerHTML = `<input type="checkbox" value="${sector}">${sector}`;
+    group.appendChild(label);
+  });
+  bindSectorGroup();
+}
+
+// 板块勾选：统一走事件委托 —— 之前给"全部"之外的标签逐个挂 onclick，切市场重建列表时
+// "全部"拿不到处理器，导致"全部"点不动、和具体板块同时高亮（用户看到的"冲突"）
+function bindSectorGroup() {
+  const group = document.getElementById('sectorGroup');
+  if (!group || group.__sectorBound) return;
+  group.__sectorBound = true;
+  group.addEventListener('click', function (e) {
+    const label = e.target.closest ? e.target.closest('.checkbox-item') : null;
+    if (!label || !group.contains(label)) return;
+    e.preventDefault();
+    const items = Array.prototype.slice.call(group.querySelectorAll('.checkbox-item'));
+    const valOf = l => { const i = l.querySelector('input'); return i ? i.value : ''; };
+    const allLabel = items.filter(l => valOf(l) === 'all')[0];
+    const setOne = (l, on) => { l.classList.toggle('active', on); const i = l.querySelector('input'); if (i) i.checked = on; };
+    if (valOf(label) === 'all') {
+      items.forEach(l => setOne(l, l === label));
+    } else {
+      setOne(label, !label.classList.contains('active'));
+      if (allLabel) setOne(allLabel, false);
+      if (!items.some(l => l.classList.contains('active'))) {
+        if (allLabel) setOne(allLabel, true);
+      }
+    }
+    if (typeof runScreening === 'function') runScreening();
+  });
+}
+
+// 选择策略模板
+function selectStrategy(el) {
+  document.querySelectorAll('.strategy-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  currentStrategy = el.dataset.strategy;
+  applyStrategy();
+}
+
+// 应用策略模板
+function applyStrategy() {
+  const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (currentStrategy === 'conservative') {
+    setVal('minScore', 70); setVal('maxPE', 20); setVal('minVolumeRatio', 0);
+  } else if (currentStrategy === 'balanced') {
+    setVal('minScore', 60); setVal('maxPE', 50); setVal('minVolumeRatio', 0);
+  } else if (currentStrategy === 'aggressive') {
+    setVal('minScore', 50); setVal('maxPE', 100); setVal('minVolumeRatio', 1.2);
+  }
+  if (typeof runScreening === 'function') runScreening();
+}
+
+// 加载实时行情：统一走 AST 公共层（本地 /api/quote 优先，线上脚本直连）
+async function loadData(force) {
+  const symbols = uniqueStocks.map(s => {
+    const t = window.AST.normalizeSymbol(s.code);
+    return t ? t.symbol : s.code;
+  });
+  const quotes = await window.AST.fetchQuotes(symbols);
+  const stamp = document.getElementById('dataFreshness');
+  if (stamp) {
+    const src = quotes.length ? (quotes[0].source || '') : '--';
+    stamp.textContent = `实时 ${quotes.length}/${symbols.length} · ${src} · ${new Date().toLocaleTimeString('zh-CN')}`;
+  }
+  // 下游筛选沿用旧字段命名，这里把真实值换算回 EastMoney 的放大口径。
+  return quotes.map(q => ({
+    f12: q.code, f13: q.market, f14: q.name,
+    f2: q.price * 100, f3: q.change_pct * 100, f9: q.pe * 100,
+    f23: q.pb * 100, f8: q.turnover * 100, f6: q.amount,
+    f10: q.vol_ratio ? q.vol_ratio * 100 : (q.turnover > 0 ? 100 : 0),
+    f15: q.high * 100, f16: q.low * 100, f17: q.open * 100, f18: q.prev_close * 100,
+    pe: q.pe, turnover: q.turnover, amount: q.amount, volume: q.volume,
+    market: q.market, symbol: q.symbol, quoteTime: q.time
+  }));
+}
+
+// 计算简单评分
+function calcSimpleScore(d) {
+  let score = 50;
+  const pe = d.f9 ? Number(d.f9) / 100 : 0;
+  const pct = d.f3 ? Number(d.f3) / 100 : 0;
+  const volRatio = d.f10 ? Number(d.f10) / 100 : 0;
+
+  // PE评分（越低越好）
+  if (pe > 0 && pe < 15) score += 15;
+  else if (pe > 0 && pe < 30) score += 10;
+  else if (pe > 0 && pe < 50) score += 5;
+
+  // 涨跌幅（温和上涨加分）
+  if (pct > -3 && pct < 0) score += 10;
+  else if (pct >= 0 && pct < 2) score += 5;
+
+  // 量比（温和放量加分）
+  if (volRatio >= 1 && volRatio <= 2) score += 10;
+
+  // 成交额
+  if (d.f6 && Number(d.f6) > 1e8) score += 5;
+
+  return Math.min(100, Math.max(0, score));
+}
+
+// 基本面分：用实时 PE/PB/成交额计算，不依赖静态财务快照
+function calcFundScore(d) {
+  let s = 50;
+  const pe = d.pe || 0;
+  if (pe > 0 && pe < 15) s += 20;
+  else if (pe > 0 && pe < 30) s += 10;
+  if (d.pb > 0 && d.pb < 2) s += 10;
+  if (d.amount > 1e8) s += 10;
+  return Math.min(100, Math.max(0, s));
+}
+
+// 技术面分：实时K线推导均线、多头排列与量比
+async function enrichTechnical(items, options) {
+  options = options || {};
+  const need = options.needTechnical || options.needVolume;
+  if (!need) return items;
+  const targets = items.slice(0, 60);
+  const rows = await AST.batchRun(targets, async function (item) {
+    const lines = await AST.memo('kline:' + item.symbol, 60000,
+      function () { return AST.getKline(item.symbol, 45); });
+    const closes = lines.map(l => parseFloat(String(l).split(',')[2])).filter(v => isFinite(v) && v > 0);
+    const vols = lines.map(l => parseFloat(String(l).split(',')[5])).filter(v => isFinite(v));
+    const avg = function (arr, n) {
+      const part = arr.slice(-n);
+      return part.length ? part.reduce((a, b) => a + b, 0) / part.length : 0;
+    };
+    const last = closes.length ? closes[closes.length - 1] : 0;
+    const ma5 = avg(closes, 5), ma10 = avg(closes, 10), ma20 = avg(closes, 20);
+    const bull = !!(ma5 && ma10 && ma20 && ma5 > ma10 && ma10 > ma20 && last >= ma5);
+    let tech = 50;
+    if (bull) tech += 20;
+    if (last && ma20 && last > ma20) tech += 15;
+    if (ma5 && ma10 && ma5 > ma10) tech += 10;
+    if (closes.length > 6 && closes[closes.length - 1] > closes[closes.length - 6]) tech += 5;
+    const recentVol = avg(vols, 2);
+    const baseVol = avg(vols.slice(0, -2), 5);
+    const volRatio = baseVol > 0 ? recentVol / baseVol : 0;
+    return { symbol: item.symbol, bull: bull, techScore: Math.min(100, tech), volRatio: volRatio };
+  }, { size: 6, delay: 30 });
+  const map = {};
+  rows.forEach(r => { if (r && r.symbol) map[r.symbol] = r; });
+  return items.map(item => Object.assign(item, map[item.symbol] || {}));
+}
+
+// 执行选股
+async function runScreening() {
+  document.getElementById('resultArea').innerHTML = '<div class="loading"><div class="spinner"></div><div>正在选股...</div></div>';
+
+  if (allData.length === 0) {
+    try {
+      allData = await loadData(true);
+    } catch (e) {
+      document.getElementById('resultArea').innerHTML =
+        '<div class="empty-state"><div class="icon">⚠️</div><div>实时行情获取失败</div><div style="font-size:12px;margin-top:8px">' +
+        String(e && e.message || e) + '</div></div>';
+      return;
+    }
+  }
+
+  // 获取筛选条件（全部来自实时行情 / 实时K线）
+  const minScore = Number(document.getElementById('minScore').value) || 0;
+  const maxScore = Number(document.getElementById('maxScore').value) || 100;
+  const minFundamental = Number(document.getElementById('minFundamental').value) || 0;
+  const minTechnical = Number(document.getElementById('minTechnical').value) || 0;
+  const maxPEPct = Number(document.getElementById('maxPEPct').value) || 100;
+  const minTurnover = Number(document.getElementById('minTurnover').value) || 0;
+  const minPE = Number(document.getElementById('minPE').value) || 0;
+  const maxPE = Number(document.getElementById('maxPE').value) || 100;
+  // 以下条件此前只被读取、未参与过滤，本轮接线生效
+  const elMinChange = document.getElementById('minChange');
+  const elMaxChange = document.getElementById('maxChange');
+  const minChange = (elMinChange && elMinChange.value !== '') ? Number(elMinChange.value) : -10;
+  const maxChange = (elMaxChange && elMaxChange.value !== '') ? Number(elMaxChange.value) : 10;
+  const minVolumeRatio = Number(document.getElementById('minVolumeRatio').value) || 0;
+  const cbST = document.querySelector('input[value="noST"]');
+  const cbHighPE = document.querySelector('input[value="noHighPE"]');
+  const excludeST = !cbST || cbST.checked;
+  const excludeHighPE = !cbHighPE || cbHighPE.checked;
+
+  // 选中的板块
+  const selectedSectors = [];
+  document.querySelectorAll('#sectorGroup input:checked').forEach(input => {
+    if (input.value !== 'all') selectedSectors.push(input.value);
+  });
+
+  // 技术形态
+  const techConditions = [];
+  document.querySelectorAll('#techGroup input:checked').forEach(input => techConditions.push(input.value));
+
+  // 筛选
+  const validPEsAll = allData.map(d => d.pe).filter(v => v > 0).sort((a, b) => a - b);
+  let filtered = allData.map(d => {
+    const stock = uniqueStocks.find(s => s.code === d.f12);
+    if (!stock) return null;
+    const score = calcSimpleScore(d);
+    const pe = d.pe || 0;
+    const pct = d.f3 ? Number(d.f3) / 100 : 0;
+    const turnover = d.turnover || 0;
+    let pePct = 100;
+    if (pe > 0 && validPEsAll.length) {
+      const lower = validPEsAll.filter(v => v <= pe).length;
+      pePct = Math.round(lower / validPEsAll.length * 100);
+    }
+    return {
+      ...d, stock, score, pe, pct, turnover, pePct,
+      fundamental: calcFundScore({ pe: pe, pb: d.pb || 0, amount: d.amount || 0 }),
+      volRatio: d.volRatio || 0,
+      bull: false, techScore: 0
+    };
+  }).filter(item => {
+    if (!item) return false;
+    if (selectedSectors.length > 0 && !selectedSectors.includes(item.stock.sector)) return false;
+    if (item.score < minScore || item.score > maxScore) return false;
+    if (item.fundamental < minFundamental) return false;
+    if (item.pePct > maxPEPct) return false;
+    if (item.pe > 0 && (item.pe < minPE || item.pe > maxPE)) return false;
+    if (excludeHighPE && item.pe > 0 && item.pe > 80) return false;
+    if (excludeST && /ST/i.test(item.stock.name)) return false;
+    if (item.pct < minChange || item.pct > maxChange) return false;
+    if (item.turnover > 0 && item.turnover < minTurnover) return false;
+    for (const t of techConditions) {
+      if (t === 'pullback' && !(item.pct >= -3 && item.pct <= -1)) return false;
+    }
+    return true;
+  });
+
+  // 技术面相关条件按实时K线补齐（仅在前置筛选后执行，控制请求量）
+  const needTechnical = minTechnical > 0 || techConditions.includes('bull');
+  const needVolume = minVolumeRatio > 0 || techConditions.includes('shrink') || techConditions.includes('volume');
+  if (needTechnical || needVolume) {
+    filtered = await enrichTechnical(filtered, { needTechnical, needVolume });
+    filtered = filtered.filter(item => {
+      if (item.techScore && item.techScore < minTechnical) return false;
+      if (techConditions.includes('bull') && !item.bull) return false;
+      if (techConditions.includes('shrink') && !(item.volRatio > 0 && item.volRatio < 1)) return false;
+      if (techConditions.includes('volume') && !(item.volRatio >= 1 && item.volRatio <= 2)) return false;
+      if (item.volRatio > 0 && item.volRatio < minVolumeRatio) return false;
+      return true;
+    });
+  }
+
+  // 按评分排序
+  filtered.sort((a, b) => b.score - a.score);
+
+  // 更新统计
+  document.getElementById('matchCount').textContent = filtered.length;
+  document.getElementById('avgScore').textContent = filtered.length > 0 ? (filtered.reduce((s, i) => s + i.score, 0) / filtered.length).toFixed(1) : '--';
+  const validPEs = filtered.filter(i => i.pe > 0).map(i => i.pe);
+  document.getElementById('avgPE').textContent = validPEs.length > 0 ? (validPEs.reduce((s, p) => s + p, 0) / validPEs.length).toFixed(1) : '--';
+
+  // 渲染结果
+  renderResults(filtered);
+  renderMobileCards(filtered);
+}
+
+// 渲染结果
+function renderResults(data) {
+  if (data.length === 0) {
+    document.getElementById('resultArea').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🔍</div>
+        <div>没有符合条件的股票</div>
+        <div style="font-size:12px;margin-top:8px">请尝试放宽筛选条件</div>
+      </div>`;
+    return;
+  }
+
+  let html = '<table class="result-table"><thead><tr>';
+  html += '<th>代码</th><th>名称</th><th>板块</th>';
+  html += '<th class="nums">评分</th><th class="nums">现价</th><th class="nums">涨跌幅</th>';
+  html += '<th class="nums">成交额(亿)</th><th class="nums">量比</th>';
+  html += '<th class="nums">PE</th><th>选股理由</th><th>操作</th>';
+  html += '</tr></thead><tbody>';
+
+  data.slice(0, 50).forEach(item => {
+    const pct = item.f3 ? Number(item.f3) / 100 : 0;
+    const price = item.f2 ? Number(item.f2) / 100 : 0;
+    const scoreClass = item.score >= 75 ? 'score-high' : item.score >= 60 ? 'score-mid' : 'score-low';
+
+    // 选股理由
+    const reasons = [];
+    if (item.score >= 75) reasons.push('高分');
+    if (item.pe > 0 && item.pe < 15) reasons.push('低PE');
+    if (pct > -3 && pct < 0) reasons.push('阴线回踩');
+    if (item.f10 && Number(item.f10)/100 >= 1 && Number(item.f10)/100 <= 2) reasons.push('温和放量');
+
+    html += '<tr>';
+    html += `<td style="color:var(--text-sec);font-variant-numeric:tabular-nums">${item.stock.code}</td>`;
+    html += `<td><strong>${item.stock.name}</strong></td>`;
+    html += `<td style="color:var(--text-sec)">${item.stock.sector}</td>`;
+    html += `<td class="nums"><span class="score-badge ${scoreClass}">${item.score}</span></td>`;
+    html += `<td class="nums">${price.toFixed(2)}</td>`;
+    html += `<td class="nums" style="color:${pct >= 0 ? 'var(--up)' : 'var(--down)'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>`;
+    const volRatio = item.f10 ? Number(item.f10) / 100 : 0;
+    html += `<td class="nums">${item.f6 ? (Number(item.f6) / 1e8).toFixed(2) : '--'}</td>`;
+    html += `<td class="nums">${volRatio > 0 ? volRatio.toFixed(2) : '--'}</td>`;
+    html += `<td class="nums">${item.pe > 0 ? item.pe.toFixed(1) : '--'}</td>`;
+    html += `<td><div class="reason-tags">${reasons.map(r => `<span class="reason-tag">${r}</span>`).join('')}</div></td>`;
+    html += `<td style="white-space:nowrap">
+      <button class="action-btn" onclick="viewDetail('${item.stock.code}')">详情</button>
+      <button class="action-btn action-fav" onclick="addFavorite('${item.stock.code}','${item.stock.name}')">+自选</button>
+    </td>`;
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  if (data.length > 50) {
+    html += `<div class="results-note" style="text-align:center;padding:12px;color:var(--text-sec);font-size:12px">表格仅显示前 50 只，共 ${data.length} 只符合条件</div>`;
+  }
+  document.getElementById('resultArea').innerHTML = html;
+}
+
+// 重置筛选
+function resetFilters() {
+  document.getElementById('minScore').value = 0;
+  document.getElementById('maxScore').value = 100;
+  document.getElementById('minFundamental').value = 0;
+  document.getElementById('minTechnical').value = 0;
+  document.getElementById('minPE').value = 0;
+  document.getElementById('maxPE').value = 100;
+  document.getElementById('maxPEPct').value = 100;
+  document.querySelectorAll('#sectorGroup .checkbox-item').forEach(item => {
+    item.classList.remove('active');
+    item.querySelector('input').checked = false;
+  });
+  const allItem = document.querySelector('#sectorGroup input[value="all"]');
+  if (allItem) {
+    allItem.checked = true;
+    const lb = allItem.closest('.checkbox-item');
+    if (lb) lb.classList.add('active');
+  }
+  document.querySelectorAll('#techGroup .checkbox-item').forEach(item => {
+    item.classList.remove('active');
+    item.querySelector('input').checked = false;
+  });
+  runScreening();
+}
+
+// 保存选股结果
+function saveResults() {
+  const rows = document.querySelectorAll('.result-table tbody tr');
+  if (rows.length === 0) { showToast('没有可保存的选股结果'); return; }
+  const stocks = [];
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('td');
+    if (cells.length >= 3) {
+      stocks.push({
+        code: cells[0].textContent.trim(),
+        name: cells[1].textContent.trim(),
+        sector: cells[2].textContent.trim()
+      });
+    }
+  });
+  const history = JSON.parse(localStorage.getItem('astock_selection_history') || '[]');
+  history.unshift({
+    date: new Date().toLocaleString('zh-CN'),
+    strategy: currentStrategy,
+    count: stocks.length,
+    stocks: stocks.map(s => s.name)
+  });
+  localStorage.setItem('astock_selection_history', JSON.stringify(history.slice(0, 50)));
+  showToast(`✅ 已保存 ${stocks.length} 只选股结果`);
+}
+
+// 查看详情（跳转到看板）
+function viewDetail(code) {
+  const item = lastResults.find(r => r.stock.code === code);
+  if (!item) { showToast('未找到 ' + code + ' 详情'); return; }
+  const pct = item.f3 ? Number(item.f3) / 100 : 0;
+  const price = item.f2 ? Number(item.f2) / 100 : 0;
+  const pctClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+  const score = item.score || 0;
+  const scoreClass = score >= 75 ? 'high' : score >= 60 ? 'mid' : 'low';
+
+  document.getElementById('detailBody').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div>
+        <div style="font-size:20px;font-weight:700">${item.stock.name}</div>
+        <div style="font-size:12px;color:var(--text-sec);margin-top:2px">${item.stock.code} · ${item.stock.sector}</div>
+      </div>
+      <div class="mpc-score-badge ${scoreClass}" style="font-size:16px;padding:6px 14px">${score}分</div>
+    </div>
+    <div style="display:flex;gap:12px;margin-bottom:16px">
+      <div style="flex:1;text-align:center;background:var(--bg-sec);border-radius:10px;padding:12px">
+        <div style="font-size:22px;font-weight:700" class="${pctClass}">${price.toFixed(2)}</div>
+        <div style="font-size:11px;color:var(--text-sec)">现价</div>
+      </div>
+      <div style="flex:1;text-align:center;background:var(--bg-sec);border-radius:10px;padding:12px">
+        <div style="font-size:22px;font-weight:700" class="${pctClass}">${pct>=0?'+':''}${pct.toFixed(2)}%</div>
+        <div style="font-size:11px;color:var(--text-sec)">涨跌幅</div>
+      </div>
+    </div>
+    <div style="background:var(--bg-sec);border-radius:10px;padding:14px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:600;margin-bottom:10px">五维数据</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px">
+        <div>PE(TTM)</div><div style="text-align:right;font-weight:600">${item.pe>0?item.pe.toFixed(1):'--'}</div>
+        <div>ROE</div><div style="text-align:right;font-weight:600">${item.roe?item.roe.toFixed(1)+'%':'--'}</div>
+        <div>营收增长</div><div style="text-align:right;font-weight:600">${item.revenueGrow?item.revenueGrow.toFixed(1)+'%':'--'}</div>
+        <div>净利润增长</div><div style="text-align:right;font-weight:600">${item.profitGrow?item.profitGrow.toFixed(1)+'%':'--'}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button onclick="addFavorite('${item.stock.code}','${item.stock.name}');closeDetail()" style="flex:1;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;font-weight:600">+ 加入自选</button>
+      <button onclick="openQuote('${item.symbol || item.stock.code}')" style="flex:1;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-size:14px">K线走势</button>
+    </div>
+  `;
+  document.getElementById('detailSheet').classList.add('show');
+  document.getElementById('detailOverlay').classList.add('show');
+}
+function openQuote(symbol) {
+  const t = window.AST.normalizeSymbol(symbol);
+  location.href = './quote.html?symbol=' + encodeURIComponent(t ? t.symbol : symbol);
+}
+
+function closeDetail(){
+  document.getElementById('detailSheet').classList.remove('show');
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+// 加入自选
+function addFavorite(code, name) {
+  const favorites = JSON.parse(localStorage.getItem('astock_favorites') || '[]');
+  if (!favorites.find(f => f.code === code)) {
+    const t = window.AST.normalizeSymbol(code);
+    const secid = t ? t.secid : ((code.startsWith('6') ? '1' : '0') + '.' + code);
+    favorites.push({ code, name, secid, symbol: t ? t.symbol : code,
+                     addTime: new Date().toLocaleString('zh-CN') });
+    localStorage.setItem('astock_favorites', JSON.stringify(favorites));
+    showToast(`✅ ${name} 已加入自选股`);
+  } else {
+    showToast(`⚠️ ${name} 已在自选股中`);
+  }
+}
+
+window.addEventListener('storage', function(e) {
+  if (e.key === 'astock_favorites') {
+    // 自选股已更新，刷新UI
+  }
+});
+
+// Toast提示
+
+// 初始化：支持从行情页 / 看板带 symbol 参数进入
+initSectors();
+(function () {
+  const params = new URLSearchParams(location.search);
+  const incoming = params.get('symbol') || params.get('code');
+  if (incoming) {
+    const t = window.AST.normalizeSymbol(incoming);
+    if (t) {
+      currentSymbol = t.symbol;
+      if (t.market !== currentMarket) {
+        currentMarket = t.market;
+        uniqueStocks = [{ code: t.code, name: t.code, sector: '查询结果' }];
+        document.getElementById('pickerSearch').value = t.code;
+      }
+    }
+  }
+  applyStrategy();
+  document.getElementById('totalCount').textContent = uniqueStocks.length;
+})();
+</script>
+
+</div><!-- /panePick -->
+
+<div id="paneQuote" hidden>
+  <iframe id="quoteFrame" title="行情自选" loading="lazy"></iframe>
+</div>
+<!-- 移动端底部导航 -->
+<div class="mobile-bottom-nav">
+  <a class="mobile-nav-item" href="./dashboard.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="12.5" width="4" height="7.5" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="10" width="4" height="10" rx="1.2"/></svg></span><span class="label">看板</span></a>
+  <a class="mobile-nav-item active" href="./stock-picker.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6"/></svg></span><span class="label">选股</span></a>
+  <a class="mobile-nav-item" href="./review.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M9 3.2h6v2.6H9z"/><path d="M8.6 12.6l2.2 2.2 4.4-4.4"/></svg></span><span class="label">复盘</span></a>
+  <a class="mobile-nav-item" href="./portfolio.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="7.4" width="17.6" height="12.4" rx="2"/><path d="M8.6 7.4V5.6A1.6 1.6 0 0 1 10.2 4h3.6a1.6 1.6 0 0 1 1.6 1.6v1.8"/><path d="M3.2 12.2h17.6"/></svg></span><span class="label">持仓</span></a>
+  <a class="mobile-nav-item" href="./price-alert.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.6a6 6 0 1 0-12 0c0 5.6-2 6.9-2 6.9h16s-2-1.3-2-6.9"/><path d="M10.3 19.4a2 2 0 0 0 3.4 0"/></svg></span><span class="label">预警</span></a>
+  <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
+</div>
+<script>
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+  var nav = document.querySelector('.mobile-bottom-nav');
+  if (nav) nav.style.display = 'flex';
+  document.body.style.paddingBottom = 'calc(70px + env(safe-area-inset-bottom,0px))';
+}
+</script>
+
+<!-- 个股详情 Bottom Sheet -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail()"></div>
+<div class="detail-sheet" id="detailSheet">
+  <div class="detail-handle"></div>
+  <div class="detail-header">
+    <span style="font-size:15px;font-weight:600">个股详情</span>
+    <span onclick="closeDetail()" style="font-size:22px;cursor:pointer;color:var(--text-sec)">&times;</span>
+  </div>
+  <div id="detailBody"></div>
+</div>
+<style>
+.detail-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:2500;opacity:0;pointer-events:none;transition:opacity .25s}
+.detail-overlay.show{opacity:1;pointer-events:auto}
+.detail-sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:500px;background:var(--bg);border-radius:20px 20px 0 0;z-index:2600;padding:8px 16px calc(20px + env(safe-area-inset-bottom));transition:transform .3s ease;max-height:80vh;overflow-y:auto}
+.detail-sheet.show{transform:translateX(-50%) translateY(0)}
+.detail-handle{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+.detail-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.up{color:#f6465d}.down{color:#0ecb81}.flat{color:var(--text-sec)}
+
+/* ===== MOBILE APP UI v3 —— 统一手机端框架（自动注入） ===== */
+/* 平板/手机：底部 Tab 一律显示 */
+@media (max-width: 768px) {
+  .mobile-bottom-nav { display: flex !important; }
+}
+/* 触屏设备：触摸目标 >=44px，输入框 16px 防 iOS 自动缩放 */
+@media (pointer: coarse) {
+  button, .btn, .action-btn, .filter-toggle, .sector-tag, .quick-tag, .tab-btn,
+  .mobile-nav-item, .nav-item, .menu-item { min-height: 44px; }
+  input[type="text"], input[type="number"], input[type="search"], input[type="date"], select, textarea { font-size: 16px !important; }
+}
+/* 手机竖屏精细适配（覆盖 360–480px 主流机型） */
+@media (max-width: 480px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { padding-left: 0 !important; padding-right: 0 !important; overflow-x: hidden; }
+  .container, .main-layout, .content, .wrap, .page {
+    padding-left: 12px !important; padding-right: 12px !important;
+    max-width: 100vw !important;
+  }
+  .header { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; }
+  .header h1 { font-size: 18px !important; line-height: 1.3; }
+  .header .sub, .header .subtitle { font-size: 11px !important; line-height: 1.45; }
+  .stats-bar, .stats-grid, .summary-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .card, .panel, .stat-card, .strategy-card, .alert-card, .position-card, .result-card, .menu-list {
+    border-radius: 12px !important;
+  }
+  table { font-size: 12px !important; }
+  th { font-size: 11px !important; padding: 8px 5px !important; }
+  td { padding: 9px 5px !important; }
+  button, .btn { font-size: 13px !important; min-height: 40px; }
+  /* 底部 Tab：5 项均分，图标+文字，安全区留白 */
+  .mobile-bottom-nav {
+    display: flex !important;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    align-items: stretch; justify-content: space-around;
+    background: rgba(18,23,32,0.97);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(255,255,255,0.09);
+    padding: 5px 2px calc(5px + env(safe-area-inset-bottom, 0px));
+    z-index: 1000; box-shadow: 0 -6px 24px rgba(0,0,0,0.35);
+  }
+  .mobile-nav-item {
+    flex: 1 1 0 !important; min-width: 0 !important;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1px; padding: 3px 0 !important; min-height: 46px;
+    font-size: 10.5px !important; font-weight: 600; letter-spacing: 0;
+    color: #8b95a7; text-decoration: none; position: relative;
+  }
+  .mobile-nav-item .icon { font-size: 20px !important; line-height: 1.1; }
+  .mobile-nav-item.active { color: #6366f1 !important; }
+  .mobile-nav-item.active::before {
+    content: ''; position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+    width: 20px; height: 3px; border-radius: 0 0 3px 3px; background: #6366f1;
+  }
+  /* mobile.html 自有 bottom-nav 也均分 */
+  .bottom-nav .nav-item { flex: 1 1 0; min-width: 0 !important; padding: 6px 0 !important; }
+  .bottom-nav .nav-item .icon { font-size: 20px; }
+  .bottom-nav .nav-item .label { font-size: 10.5px; }
+}
+/* 超窄屏（iPhone SE / 小屏安卓）进一步收敛 */
+@media (max-width: 390px) {
+  .header h1 { font-size: 17px !important; }
+  .mobile-nav-item { font-size: 10px !important; }
+  .mobile-nav-item .icon { font-size: 19px !important; }
+  th, td { padding-left: 4px !important; padding-right: 4px !important; }
+}
+
+/* ===== MOBILE APP UI v3.1 表格横滑 ===== */
+@media (max-width: 768px) {
+  .m-table-scroll {
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    margin: 0 -2px;
+    padding: 0 2px;
+  }
+  .m-table-scroll table { min-width: 100%; }
+  .m-table-scroll::-webkit-scrollbar { height: 4px; }
+  .m-table-scroll::-webkit-scrollbar-thumb { background: rgba(120,130,150,0.45); border-radius: 2px; }
+}
+/* ===== /MOBILE APP UI v3.1 ===== */
+/* ===== /MOBILE APP UI v3 ===== */
+
+/* ===== v4.8.0 行情并入选股 ===== */
+.sp-segbar { position: sticky; top: 0; z-index: 70; background: var(--bg); padding: 10px 16px 8px; }
+.sp-segbar .ast-seg { margin: 0; }
+#paneQuote { padding: 0 0 8px; }
+#paneQuote[hidden] { display: none !important; }
+#paneQuote iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 420px; border: 0; background: transparent; }
+@media (min-width: 900px) { #paneQuote iframe { max-width: 560px; margin: 0 auto; } }
+</style>
+
+
+<script>
+/* MOBILE APP UI v3.2 —— 表格横向滚动容器（支持动态渲染，幂等） */
+(function () {
+  var busy = false;
+  function __wtRun() { if (typeof wrapTables === 'function') wrapTables(); }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', __wtRun);
+  } else {
+    setTimeout(__wtRun, 0);
+  }
+  window.addEventListener('resize', __wtRun);
+  try {
+    new MutationObserver(function () {
+      clearTimeout(window.__mtsTimer);
+      window.__mtsTimer = setTimeout(__wtRun, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();
+</script>
+
+<!-- Copyright -->
+<div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
+  v4.8.3 · © 2026 Moses 版权所有<br>
+  <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
+</div>
+
+
 <script>
 /* v4.8.0 行情并入选股：分段切换 + iframe 懒加载 */
 (function () {

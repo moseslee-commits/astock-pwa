@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e17">
+<title>更新日志 · A股智能选股系统</title>
+<style>
+  :root { --bg:#0a0e17; --card:#131826; --line:#232b3d; --txt:#e8edf7; --sec:#8b95a7;
+          --accent:#818cf8; --red:#f43f5e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+         padding:0 0 calc(28px + env(safe-area-inset-bottom,0px)); }
+  header.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px;
+    padding:14px 16px; background:rgba(10,14,23,.94); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  header.top a { color:var(--accent); text-decoration:none; font-size:14px; }
+  header.top h1 { margin:0; font-size:17px; font-weight:700; }
+  .wrap { padding:14px 14px 0; }
+  .rel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 14px 6px; margin-bottom:12px; }
+  .rel header { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .rel h2 { margin:0; font-size:16px; font-weight:700; letter-spacing:.2px; }
+  .rel time { color:var(--sec); font-size:12px; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:600;
+         color:#0a0e17; background:var(--accent); vertical-align:2px; }
+  .rel ul { margin:0; padding-left:18px; }
+  .rel li { margin:0 0 8px; color:#c8d2e2; font-size:13.5px; line-height:1.65; }
+  .rel li::marker { color:var(--accent); }
+  code { background:rgba(129,140,248,.14); color:#c7cdff; border-radius:4px; padding:1px 4px; font-size:12.5px; }
+  b { color:#eef2fb; }
+  .foot { text-align:center; color:var(--sec); font-size:12px; padding:16px 0 0; }
+</style>
+</head>
+<body>
+<header class="top"><a href="./mobile.html">‹ 返回</a><h1>更新日志</h1></header>
+<div class="wrap">
+    <section class="rel">
+      <header><h2>v4.8.3 <span class="tag">最新</span></h2><time>2026-12-09</time></header>
+      <ul>
+        <li>修复（严重）：手机端选股页整页取数失败——页面脚本早于公共数据层 <code>AST</code> 执行，<code>window.AST.normalizeSymbol</code> 为 undefined，报 <code>Cannot read properties of undefined (reading 'normalizeSymbol')</code>，股票池 75 只但一只结果都出不来；根因与 <code>wrapTables is not defined</code> 同源</li>
+        <li>修复：把 <code>assets/common.js</code> 内联块从正文末尾整体前移到 <code></head></code> 之前，11 个页面的公共层先于页面脚本就绪，<code>history</code> / <code>strategy-comparison</code> / <code>parameter-sensitivity</code> 三页的 <code>wrapTables is not defined</code> 一并消失</li>
+        <li>统一：<code>ai-picker</code> / <code>history</code> / <code>strategy-comparison</code> / <code>parameter-sensitivity</code> 四页底部导航由 emoji 七项（含行情、缺复盘）换成与看板一致的六项 SVG（看板/选股/复盘/持仓/预警/我的），补齐宽屏（≥1024）自动隐藏</li>
+        <li>优化：选股结果手机端改为分批加载——首屏 15 张卡片，底部「加载更多 15 只 · 剩余 N 只」，最多一次追加 15 只；桌面表格仍显示前 50 只，其尾注在手机端隐藏，避免与分批按钮冲突</li>
+        <li>新增：站内更新日志页 <code>changelog.html</code>（深色主题、按版本分卡、代码片段高亮），由 <code>CHANGELOG.md</code> 自动生成；「我的 → 更新日志」与桌面壳关于面板的入口从 <code>CHANGELOG.md</code> 改为该页，不再触发文件下载</li>
+        <li>新增：Service Worker 预缓存 <code>changelog.html</code>，缓存版本升到 <code>v483a</code>，旧缓存自动清理</li>
+        <li>验收：390 宽逐页巡检 13 个发行页，0 控制台错误、0 横向溢出；1440 宽看板 202 行表格 / 8 张指数卡 / 15 格板块正常，底栏按预期隐藏</li>
+        <li>安卓包：<code>astock_v4.8.3.apk</code>（versionCode 483，同签名可覆盖升级），包内新增 <code>changelog.html</code></li>
+        <li>桌面版：页面资源同步 4.8.3，窗口标题与关于页版本戳一致</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.8.2</h2><time>2026-12-08</time></header>
+      <ul>
+        <li>换源：东方财富 <code>push2*</code> 全路径已被服务端网关拒绝（<code>/api/qt/</code> 一律断连，换 UA/Referer/TLS 指纹均无效，两网络一致），行情与资金全面改接腾讯 <code>qt.gtimg.cn</code> / <code>web.ifzq.gtimg.cn</code>（<code>ACAO:*</code>，浏览器可直连），东财降级为「腾讯全空时才探一次」的备用通道</li>
+        <li>行情：<code>AST.fetchQuotes</code> 改为 本地后端 → 腾讯 fetch 直连（<code>arrayBuffer</code> + GBK 解码，60 只/批）→ 腾讯 JSONP 三级；新增 <code>parseTencentText / decodeGbk</code>，一次拿回 现价/涨跌/换手/量比/PE/PB/振幅/总市值/流通市值</li>
+        <li>日K：<code>getKlineJsonp</code> 从东财 <code>push2his</code> 改为腾讯 <code>fqkline / hkfqkline / usfqkline</code>，输出仍为 7 字段，下游解析不变</li>
+        <li>资金面：东财「主力净流入」不可得后，改用腾讯快照里的 <b>外盘 / 内盘</b>（主动买、主动卖成交量）算「主动买盘占比」，分档 ≥60%→95、≥55%→85、≥52%→70、≥48%→50、≥45%→35、其余 20；权重仍是 量比 30% + 换手 30% + 资金 40%</li>
+        <li>板块资金：由东财行业资金流改为 <b>池内成分股聚合</b>（Σ 成交额 ×（2×主动买占比−1）），面板标题与图例标明「主动净买入估算 · 基于 81 只持仓池，非全市场口径」</li>
+        <li>修复：首屏 <code>fetchData</code> 早于 <code>AST</code> 公共层解析，导致首帧误判「腾讯不可用」而全部落空；<code>fetchTencentFallback</code> 增加 <code>waitForAst</code>（最多等 3s）</li>
+        <li>修复：板块资金涨幅被二次 ×100（+247.33% → +2.47%），领涨股涨幅同步修正</li>
+        <li>修复：美股指数代码映射——<code>SPX</code> 走 <code>usINX</code>（<code>usSPX</code> 不存在）、<code>DJIA</code> 走 <code>usDJI</code>（<code>usDJIA</code> 是 ETF 不是道指）、<code>IXIC</code> 不再错指到 <code>NDX</code>；标普 500 卡片不再显示 <code>--</code></li>
+        <li>修复：港股日K 代码被拼成 <code>hkhk09988</code>，腾讯返回空 → 11 只中概港股的技术面长期缺 K 线，改为前缀去重</li>
+        <li>修复：持仓页 / 预警页的新股名称与价格查询同样走 <code>AST.fetchQuotes</code>，不再直连 <code>push2delay</code></li>
+        <li>统一：页面可见版本戳、<code>VERSION</code>、<code>service-worker</code> 缓存（v482a）全部升到 4.8.2 / 482</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.8.1</h2><time>2026-12-08</time></header>
+      <ul>
+        <li>修复：腾讯兜底行情的字段口径与东财不一致，导致「全市场选股」评分普遍偏低——换手率被再除一次（4.2% 变成 0.042%）、量比恒为 0、PE/PB 为空，五维里的估值面/资金面/换手维度同时失效</li>
+        <li>修复：兜底适配器按东财 ×100 口径补齐 <code>f7 振幅 / f8 换手 / f9 PE / f10 量比 / f23 PB / f20 总市值</code>；腾讯快照解析补 <code>pb、amplitude、vol_ratio、float_mv</code> 四个字段</li>
+        <li>修复：无主力净流入数据时，资金面按「量比 50% + 换手 50%」重新归一，不再用中性 50 分拉低总分</li>
+        <li>修复：手机端个股卡片价格/涨跌幅直接打印 ×100 原值（如 578.00 / +1010.00%），改用统一格式化函数；换手率同步修正为真实百分比</li>
+        <li>修复：板块资金流向接口失败时一直停在「加载中…」，改为说明性空态</li>
+        <li>修复：选股页「全部」板块与具体板块会同时高亮——原因是清选中按 DOM 顺序取了第一个复选框，改为精确定位 <code>input[value=all]</code></li>
+        <li>优化：看板「板块筛选」标签被 flex 压成 44px 且文字溢出盒外互相压叠，改为单行横滑、chip 不压缩、标签 sticky 常驻，右侧加渐隐提示</li>
+        <li>优化：手机端「全市场选股」工具条 15 个按钮挤成 4 排，收起为「一键选股 / 策略设置 / 更多」，展开后平铺全部工具</li>
+        <li>修复：应用外壳 <code>app.html</code> 与 AI 研判 / 选股历史 / 策略对比 / 参数敏感性四页的版本戳仍是 v4.7.9，导致 4.8.1 装完仍弹「发现新版本 v4.8.1」——统一为 4.8.1</li>
+        <li>新增：Service Worker 缓存版本 v481，旧缓存自动清理</li>
+        <li>桌面版：<code>dist\A股智能选股系统</code> 前端资源同步 4.8.1，重新打包 exe（窗口标题 <code>A股智能选股系统 v4.8.1</code>）</li>
+        <li>安卓包：重打 <code>astock_v4.8.1.apk</code>（versionCode 481，同一签名可覆盖升级）</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.8.0</h2><time>2026-12-08</time></header>
+      <ul>
+        <li>信息架构：底部导航改为 6 项「看板 / 选股 / 复盘 / 持仓 / 预警 / 我的」，行情并入「选股」页成为第二分段（策略选股 / 行情自选），空出的位置给「复盘」</li>
+        <li>新增：复盘页 <code>review.html</code>——大盘指数、红盘率/均涨幅/涨跌停/成交额、7 档涨跌分布、板块强弱、成交额 TOP5、我的持仓与自选表现、规则化复盘要点，全部标注 81 只股票池口径且不含买卖建议</li>
+        <li>新增：行情源三级回退——东方财富不可用时自动切换腾讯行情，并在看板顶部显示数据源状态条（含「重试东财」）</li>
+        <li>修复：看板「大盘环境」平均涨幅被放大 100 倍，导致情绪/温度/仓位建议长期失真（均+113.81% → 均+1.14%）</li>
+        <li>修复：趋势信号「全部」显示的是无信号家数，现改为股票池总数；「金叉/多头/空头/死叉」相加不再对不上</li>
+        <li>修复：看板 6229 行 JS 语法错误导致整页无数据、<code>#srcBar</code> 空橙色横条、<code>wrapTables</code> 早调用报错、持仓页 <code>showToast</code> 未定义</li>
+        <li>新增：根路径 <code>index.html</code> 落地页，修掉线上 <code>/</code> 与 <code>/index.html</code> 404</li>
+        <li>新增：共享 UI 层 <code>ast-ui.css</code> / <code>ast-ui.js</code>——设计 token、6 页统一导航、数据源条、空态、安装引导卡</li>
+        <li>优化：数字统一 <code>tabular-nums</code> 去掉等宽字体斜杠零；4 枚指数徽章单行紧凑；大盘环境 4 列左对齐；更新提示与两个开关合并一行；320/390 全页零横向溢出</li>
+        <li>新增：Service Worker 缓存版本 v480，预缓存 <code>index.html / ast-ui.* / review.html</code></li>
+        <li>安卓包：重打 <code>astock_v4.8.0.apk</code>（versionCode 480，沿用同一签名可直接覆盖升级）；包内 13 个页面相对链接全部可解析，股票池与 K 线快照内联，<code>file://</code> 下（fetch 不可用）看板趋势与复盘页仍能出数</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.9</h2><time>2026-11-29</time></header>
+      <ul>
+        <li>新增：Web 与 APK 更新通道分离——Web 只读 <code>version-web.js</code>，只提示打开新版网页；APK 读 <code>version.js</code>，才提供 APK 下载</li>
+        <li>修复：线上版本与当前版本一致时不再弹出更新提示；本地版本优先取 <code>window.APP_VERSION</code>，避免空版本或页面角标导致误判</li>
+        <li>修复：Web/APK 的「稍后再说」记忆分开保存，互不干扰</li>
+        <li>新增：页面内 APK 下载入口按通道显示，Web 端自动隐藏；双通道与同版本静默纳入回归测试</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.8</h2><time>2026-11-29</time></header>
+      <ul>
+        <li>新增：app.html 侧边栏 9 个菜单全部改为指向真实页面的链接，保留容器内切换；「关于」增加行情/看板/设置/更新日志快捷入口</li>
+        <li>新增：「我的」页系统菜单改为可定位链接，并加入「更新日志」入口；版本信息弹层补充在线行情与 APK 下载链接</li>
+        <li>新增：策略对比、参数敏感性两个分析页补齐六项底部导航</li>
+        <li>修复：旧版静态页面导航仍指向部署目录不存在的旧页面，统一改到新版实时页面并补行情入口</li>
+        <li>修复：看板 8 个指数卡片原先不可点击，现可跳转行情页并预填对应标的</li>
+        <li>修复：沪市指数 <code>sh000001</code> 被归一化为深市 secid，现正确映射到 <code>1.000001</code></li>
+        <li>新增：L17 全站菜单/入口链接覆盖测试；端到端验收增加死链与指数归一化检查</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.7</h2><time>2026-11-24</time></header>
+      <ul>
+        <li>修复：美股数据链路——core/data.py 的 <code>us</code> 前缀原先错误复用 A 股新浪接口，现改为东财 105/腾讯 usfqkline/新浪美股三源降级</li>
+        <li>新增：统一实时行情层，A股/港股/美股共用代码归一化、批量报价（腾讯主源、东财兜底）、K线与搜索</li>
+        <li>新增：服务端 <code>/api/quote</code>、<code>/api/search</code>、<code>/api/kline_us</code>，K线/分时/基本面接口支持美股与港股；实时接口禁止缓存</li>
+        <li>新增：手机端「行情查询」页——市场切换、代码/名称/拼音搜索、自选、15 秒自动刷新、实时 K 线走势</li>
+        <li>升级：选股器支持 A股/港股/美股实时股票池与搜索；启用基本面分、技术面分、PE 分位、换手率、多头排列等此前禁用的筛选项</li>
+        <li>修复：app.html 的 6 个 iframe 与看板「查看完整报告」指向部署目录不存在的旧页面导致线上 404，全部改为可读取实时数据的新版页面</li>
+        <li>修复：所有页面底部导航接入行情查询；Service Worker 不再缓存实时报价与搜索结果</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.6</h2><time>2026-11-24</time></header>
+      <ul>
+        <li>新增：K 线构建期快照（baostock 全量 85/85）+ 增量更新，6 并发拉取，收盘后定时刷新</li>
+        <li>新增：SW 对 data/ 快照网络优先、离线回退，避免跨日读到旧 K 线</li>
+        <li>修复：行情轮询重叠请求（3 次失败后 5 分钟冷却）、JSONP 超时 6s→12s</li>
+        <li>修复：L12 收敛器误删 IIFE 内局部 wrapTables 导致动态表格不包裹的问题</li>
+        <li>新增：构建漂移保护——部署目录含根目录没有的功能时反向同步，不再覆盖协作改动</li>
+        <li>新增：CLI --symbols 支持逗号/空格分隔与去重</li>
+        <li>修复：last_source 跨进程从缓存元数据回填</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.4</h2><time>2026-11-24</time></header>
+      <ul>
+        <li>新增：APK / PWA 启动时在线检查版本，发现新版本弹出「下载更新」提示（离线静默降级）</li>
+        <li>新增：PWA 注册 Service Worker，检测到新版本提示刷新</li>
+        <li>修复：页面显示版本、JS 变量、页脚版本三处不一致（统一由 VERSION + 构建脚本管理）</li>
+        <li>修复：Service Worker 已部署但页面从未注册的缺陷</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.3</h2><time>2026-11-23</time></header>
+      <ul>
+        <li>Android APK 内嵌页面更新至最新版，versionCode 473</li>
+        <li>修复打包脚本用 472/4.7.2 覆盖 Manifest 版本号的问题</li>
+        <li>PWA 接入公共 JS / CSS 单一来源，SW 只缓存成功响应、缓存版本随 VERSION 同步</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.2</h2><time>2026-11-10</time></header>
+      <ul>
+        <li>新增同花顺 A 股 K 线数据源（东财/腾讯不可用时降级）</li>
+        <li>修复移动端版本字符串残留</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.1</h2><time>2026-11-04</time></header>
+      <ul>
+        <li>修复：手机窄屏（≤390px）板块排行 5 列挤成横向溢出，改为 2 列网格</li>
+        <li>修复：底栏 5 个 Tab 在窄屏被裁切/错位，固定宽度均分并加固 z-index</li>
+        <li>修复：页头状态区在窄屏溢出，改为纵向布局 + 换行</li>
+        <li>优化：全站禁止误触双指缩放，横向溢出兜底</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.7.0</h2><time>2026-11-04</time></header>
+      <ul>
+        <li>移除「微信选股」悬浮入口与微信弹窗（个人微信二维码为占位、花生壳公网已暂停）</li>
+        <li>新增版本管理：VERSION / CHANGELOG.md，我的页显示当前版本与最近更新</li>
+        <li>修复：点击股票卡片/表格行无响应（补齐缺失的 showStockDetail，新增个股详情弹层）</li>
+        <li>修复：详情数值放大 100 倍（价格/涨跌幅/换手/量比/PE/PB），补齐总市值字段</li>
+        <li>优化：持仓卖出改底部弹层（1/4 · 1/2 · 全部），删除持仓/删除预警/清空历史统一确认弹层</li>
+        <li>修复：看板板块筛选未联动手机卡片（金融板块卡片 6 = 表格 6）</li>
+        <li>优化：手机卡片由 50 只截断改为首屏 60 只 + 「展开全部 N 只」</li>
+        <li>全站 54 个页面与「我的」弹层新增版权：© 2026 Moses 版权所有 · moses.lee@outlook.com</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.6.0</h2><time>2026-11-03</time></header>
+      <ul>
+        <li>功能逐项验收：选股 / 持仓 / 预警 / 选股历史 / 策略回测 / 参数分析</li>
+        <li>表格横滑（MutationObserver 适配动态生成的表格）</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.5.0</h2><time>2026-11-02</time></header>
+      <ul>
+        <li>手机 APP 化 UI：统一 5 Tab 底部导航、触摸目标 ≥44px、输入框 16px 防 iOS 缩放</li>
+        <li>480px / 390px 断点收敛，卡片化替代横向表格</li>
+      </ul>
+    </section>
+  <div class="foot">v4.8.3 · © 2026 Moses 版权所有<br>moses.lee@outlook.com</div>
+</div>
+</body>
+</html>

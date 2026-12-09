@@ -1,5 +1,16 @@
 # 版本记录
 
+## v4.8.3 — 2026-12-09
+- 修复（严重）：手机端选股页整页取数失败——页面脚本早于公共数据层 `AST` 执行，`window.AST.normalizeSymbol` 为 undefined，报 `Cannot read properties of undefined (reading 'normalizeSymbol')`，股票池 75 只但一只结果都出不来；根因与 `wrapTables is not defined` 同源
+- 修复：把 `assets/common.js` 内联块从正文末尾整体前移到 `</head>` 之前，11 个页面的公共层先于页面脚本就绪，`history` / `strategy-comparison` / `parameter-sensitivity` 三页的 `wrapTables is not defined` 一并消失
+- 统一：`ai-picker` / `history` / `strategy-comparison` / `parameter-sensitivity` 四页底部导航由 emoji 七项（含行情、缺复盘）换成与看板一致的六项 SVG（看板/选股/复盘/持仓/预警/我的），补齐宽屏（≥1024）自动隐藏
+- 优化：选股结果手机端改为分批加载——首屏 15 张卡片，底部「加载更多 15 只 · 剩余 N 只」，最多一次追加 15 只；桌面表格仍显示前 50 只，其尾注在手机端隐藏，避免与分批按钮冲突
+- 新增：站内更新日志页 `changelog.html`（深色主题、按版本分卡、代码片段高亮），由 `CHANGELOG.md` 自动生成；「我的 → 更新日志」与桌面壳关于面板的入口从 `CHANGELOG.md` 改为该页，不再触发文件下载
+- 新增：Service Worker 预缓存 `changelog.html`，缓存版本升到 `v483a`，旧缓存自动清理
+- 验收：390 宽逐页巡检 13 个发行页，0 控制台错误、0 横向溢出；1440 宽看板 202 行表格 / 8 张指数卡 / 15 格板块正常，底栏按预期隐藏
+- 安卓包：`astock_v4.8.3.apk`（versionCode 483，同签名可覆盖升级），包内新增 `changelog.html`
+- 桌面版：页面资源同步 4.8.3，窗口标题与关于页版本戳一致
+
 ## v4.8.2 — 2026-12-08
 - 换源：东方财富 `push2*` 全路径已被服务端网关拒绝（`/api/qt/` 一律断连，换 UA/Referer/TLS 指纹均无效，两网络一致），行情与资金全面改接腾讯 `qt.gtimg.cn` / `web.ifzq.gtimg.cn`（`ACAO:*`，浏览器可直连），东财降级为「腾讯全空时才探一次」的备用通道
 - 行情：`AST.fetchQuotes` 改为 本地后端 → 腾讯 fetch 直连（`arrayBuffer` + GBK 解码，60 只/批）→ 腾讯 JSONP 三级；新增 `parseTencentText / decodeGbk`，一次拿回 现价/涨跌/换手/量比/PE/PB/振幅/总市值/流通市值

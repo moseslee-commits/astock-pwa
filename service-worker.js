@@ -1,5 +1,5 @@
 // A股智能选股系统 Service Worker（版本号由构建脚本同步）
-const CACHE_VERSION = 'v482a';
+const CACHE_VERSION = 'v483a';
 const CACHE_NAME = 'astock-pwa-' + CACHE_VERSION;
 const STATIC_CACHE = 'astock-static-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'astock-runtime-' + CACHE_VERSION;
@@ -24,6 +24,7 @@ const CORE_ASSETS = [
   './price-alert.html',
   './history.html',
   './app.html',
+  './changelog.html',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
