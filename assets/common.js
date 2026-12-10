@@ -781,6 +781,7 @@
     memo: memo,
     clearMemo: clearMemo,
     batchRun: batchRun,
+    localApiAvailable: localApiAvailable,
     compareVersions: compareVersions,
     resolveLocalVersion: resolveLocalVersion,
     isAndroidApp: isAndroidApp,

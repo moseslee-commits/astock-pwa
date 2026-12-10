@@ -1094,6 +1094,7 @@ body {
     memo: memo,
     clearMemo: clearMemo,
     batchRun: batchRun,
+    localApiAvailable: localApiAvailable,
     compareVersions: compareVersions,
     resolveLocalVersion: resolveLocalVersion,
     isAndroidApp: isAndroidApp,
@@ -2138,7 +2139,9 @@ function planHistory() {
 
 function planSaveHistory(codes) {
   const h = planHistory();
-  h.unshift({ date: new Date().toISOString().slice(0, 10), codes: codes });
+  const today = new Date().toISOString().slice(0, 10);
+  if (h.length && h[0].date === today) { h[0].codes = codes; }
+  else { h.unshift({ date: today, codes: codes }); }
   try { localStorage.setItem('astock_plan_hist', JSON.stringify(h.slice(0, 4))); } catch (e) {}
 }
 
