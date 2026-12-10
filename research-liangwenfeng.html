@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梁文锋与幻方量化 · 2026 年报版</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#0a0e13;color:#e6edf6;font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+ -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+header.top{border-bottom:1px solid #1f2937;padding-bottom:20px;margin-bottom:26px}
+.eyebrow{font-size:11.5px;letter-spacing:.20em;color:#7c8aa0;text-transform:uppercase}
+h1{font-size:26px;margin:10px 0 8px;line-height:1.35;font-weight:700}
+h1 em{font-style:normal;color:#c4b5fd}
+.sub{color:#8b98ab;font-size:13px}
+.meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:11.5px;padding:3px 9px;border:1px solid #22303f;border-radius:3px;
+ color:#9fb0c6;background:#0f1620}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:24px 0 8px}
+.kpi{background:#111823;border:1px solid #1f2937;border-radius:4px;padding:14px 16px}
+.kpi .k{font-size:11.5px;color:#7c8aa0;letter-spacing:.06em}
+.kpi .v{font-size:24px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:11.5px;color:#8b98ab;margin-top:4px}
+.kpi.warn{border-color:#4a2222;background:#150e10}
+.kpi.good{border-color:#1e3a24;background:#0d1510}
+.hero{background:linear-gradient(180deg,#141b26,#0f1620);border:1px solid #22303f;
+ border-left:3px solid #ff7875;border-radius:4px;padding:18px 20px;margin:22px 0 8px}
+.hero b{color:#ffd6d4}
+.hero .t{font-size:15px;font-weight:700;color:#ffb3ae;margin-bottom:8px}
+section{margin:38px 0 0}
+h2{font-size:19px;margin:0 0 4px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h2 .no{font-size:11.5px;color:#c4b5fd;letter-spacing:.12em;font-weight:600;
+ border:1px solid #3b3350;background:#171325;padding:2px 8px;border-radius:3px}
+h3{font-size:15px;margin:22px 0 8px;color:#cfd9e8;font-weight:600}
+.lead{color:#93a2b7;font-size:13px;margin:6px 0 14px}
+p{margin:9px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0 6px;
+ font-variant-numeric:tabular-nums;background:#0f1620}
+th,td{padding:7px 9px;border-bottom:1px solid #1a2432;text-align:right;white-space:nowrap}
+th{background:#141c28;color:#9fb0c6;font-weight:600;font-size:11.5px;
+ letter-spacing:.03em;border-bottom:1px solid #263241}
+td.l,th.l{text-align:left}
+tbody tr:hover{background:#121b27}
+.up{color:#ff4d4f}.down{color:#52c41a}.flat{color:#8b93a7}
+.purple{color:#c4b5fd}
+.scroll{overflow-x:auto;border:1px solid #1f2937;border-radius:4px;margin:12px 0}
+.scroll table{margin:0;min-width:680px}
+.scroll table th,.scroll table td{white-space:normal;word-break:break-word;vertical-align:top}
+.chart{background:#0f1620;border:1px solid #1f2937;border-radius:4px;padding:10px 8px;margin:14px 0}
+.chart svg{display:block;width:100%;max-width:720px;height:auto;margin:0 auto}
+.note{font-size:12px;color:#7f8ea4;border-left:2px solid #2a3a4d;padding:2px 0 2px 12px;margin:12px 0}
+.warnbox{border-left:3px solid #f5c451;background:#171309;padding:12px 16px;margin:16px 0;
+ border-radius:0 4px 4px 0;font-size:13px}
+.warnbox b{color:#ffd98a}
+.okbox{border-left:3px solid #52c41a;background:#0d1510;padding:12px 16px;margin:16px 0;
+ border-radius:0 4px 4px 0;font-size:13px}
+.card{background:#111823;border:1px solid #1f2937;border-radius:4px;padding:14px 16px;margin:12px 0}
+.card .h{font-size:12px;color:#c4b5fd;font-weight:600;margin-bottom:8px;letter-spacing:.05em}
+ul,ol{margin:8px 0 8px 20px;padding:0}
+li{margin:5px 0;color:#c8d3e2}
+li b{color:#fff}
+code{background:#161e2b;padding:1px 5px;border-radius:3px;font-size:12px;color:#c4b5fd;
+ font-family:Consolas,"Courier New",monospace}
+.foot{margin-top:48px;border-top:1px solid #1f2937;padding-top:18px;color:#6f7d92;font-size:12px}
+.foot a{color:#8fa6c4;text-decoration:none}
+@media(max-width:760px){
+ h1{font-size:20px}.wrap{padding:18px 12px 44px}
+ th,td{padding:6px 7px;font-size:11.5px}
+}
+</style></head><body><div class="wrap">
+
+<header class="top">
+<div class="eyebrow">Research Note 12 · High-Flyer 2026 Annual Review</div>
+<h1>2026 年报：梁文锋的指增产品，<em>第一次全年负超额</em></h1>
+<div class="sub">上一版（2026-11-09）判断"规模是敌人、alpha 会收敛"；这一版用 2026 全年数据检验它到底成不成立。</div>
+<div class="meta">
+<span class="tag">口径：私募排排网净值 / 媒体转述</span>
+<span class="tag">区间：2019—2026</span>
+<span class="tag">研究日 2026-12-10</span>
+<span class="tag">对照：v1（2026-11-09）</span>
+</div>
+</header>
+
+<div class="kpis">
+<div class="kpi warn"><div class="k">2026 年内收益（至 11/20）</div><div class="v" style="color:#52c41a">−24.41%</div>
+<div class="n">中证500同期 −19.55%</div></div>
+<div class="kpi warn"><div class="k">2026 年超额（几何）</div><div class="v" style="color:#52c41a">−6.04%</div>
+<div class="n">成立以来首次全年负超额</div></div>
+<div class="kpi warn"><div class="k">下半年单产品跌幅</div><div class="v" style="color:#52c41a">−39.7%</div>
+<div class="n">500 进取1号，年内 −24%+</div></div>
+<div class="kpi"><div class="k">规模峰值（反推）</div><div class="v">1400 亿</div>
+<div class="n">据宇树 IPO 申购情况</div></div>
+</div>
+
+<div class="hero">
+<div class="t">一句话结论</div>
+<p style="margin:0">2026 年之前，幻方的回撤都能用"市场风格切换"解释；2026 年不能——<b>同期九坤、明汯、衍复仍保持正超额、亏损小于指数，只有幻方掉队</b>。
+这说明问题不在"AI 不行"，而在 <b>规模 × 低换手 × 满仓多头 × 因子拥挤</b> 这四项同时压在一个产品体系上。对散户的启示不是"学他选股"，而是"别学他的满仓"。</p>
+</div>
+
+<section>
+<h2><span class="no">01</span> 八年收益表：超额是怎么一路收敛到负的</h2>
+<div class="lead">同一条产品线（九章幻方中证500 量化多策略 1 号）的年度收益、基准与超额，媒体按私募排排网净值制表。</div>
+<div class="scroll"><table>
+<thead><tr><th class="l">年份</th><th>产品收益</th><th>中证500</th><th>超额（几何）</th><th class="l">读数</th></tr></thead>
+<tbody>
+<tr><td class="l">2019</td><td class="up">+64.24%</td><td class="up">+26.38%</td><td class="up">+29.98%</td><td class="l">小规模高超额</td></tr>
+<tr><td class="l">2020</td><td class="up">+43.38%</td><td class="up">+20.87%</td><td class="up">+35.17%</td><td class="l">算力上线，超额峰值</td></tr>
+<tr><td class="l">2021</td><td class="up">+15.48%</td><td class="up">+15.58%</td><td class="flat">+0.01%</td><td class="l">破千亿，超额归零</td></tr>
+<tr><td class="l">2022</td><td class="down">−3.61%</td><td class="down">−20.31%</td><td class="up">+23.17%</td><td class="l">缩规模后反弹</td></tr>
+<tr><td class="l">2023</td><td class="up">+3.49%</td><td class="down">−7.42%</td><td class="up">+11.39%</td><td class="l">小年正超额</td></tr>
+<tr><td class="l">2024</td><td class="up">+12.71%</td><td class="up">+5.44%</td><td class="up">+6.87%</td><td class="l">转向纯多头</td></tr>
+<tr><td class="l">2025</td><td class="up">+55.65%</td><td class="up">+30.39%</td><td class="up">+19.22%</td><td class="l">规模回到 700 亿+</td></tr>
+<tr><td class="l"><b>2026</b></td><td class="down"><b>−24.41%</b></td><td class="down">−19.55%</td><td class="down"><b>−6.04%</b></td><td class="l"><b>首次全年负超额</b></td></tr>
+</tbody></table></div>
+<div class="chart">
+<svg viewBox="0 0 640 330" role="img" aria-label="2019-2026 年度超额收益条形图">
+<line x1="320" y1="24" x2="320" y2="308" stroke="#2a3a4d" stroke-width="1"/>
+<text x="320" y="322" fill="#5d6a7d" font-size="10" text-anchor="middle">0</text>
+<g font-size="11.5" font-family="Consolas,monospace" fill="#9fb0c6">
+<text x="108" y="48" text-anchor="end">2019</text><text x="108" y="82" text-anchor="end">2020</text>
+<text x="108" y="116" text-anchor="end">2021</text><text x="108" y="150" text-anchor="end">2022</text>
+<text x="108" y="184" text-anchor="end">2023</text><text x="108" y="218" text-anchor="end">2024</text>
+<text x="108" y="252" text-anchor="end">2025</text><text x="108" y="286" text-anchor="end" fill="#ff7875">2026</text>
+</g>
+<g fill="#ff4d4f" opacity="0.85">
+<rect x="320" y="32" width="164.9" height="20" rx="2"/>
+<rect x="320" y="66" width="193.4" height="20" rx="2"/>
+<rect x="320" y="134" width="127.4" height="20" rx="2"/>
+<rect x="320" y="168" width="62.6" height="20" rx="2"/>
+<rect x="320" y="202" width="37.8" height="20" rx="2"/>
+<rect x="320" y="236" width="105.7" height="20" rx="2"/>
+</g>
+<rect x="319.7" y="100" width="0.6" height="20" fill="#8b93a7"/>
+<rect x="286.8" y="270" width="33.2" height="20" rx="2" fill="#52c41a" opacity="0.85"/>
+<g font-size="11" font-family="Consolas,monospace" fill="#c8d3e2">
+<text x="492" y="47">+29.98%</text><text x="521" y="81">+35.17%</text>
+<text x="330" y="115">+0.01%</text><text x="455" y="149">+23.17%</text>
+<text x="390" y="183">+11.39%</text><text x="365" y="217">+6.87%</text>
+<text x="433" y="251">+19.22%</text><text x="278" y="285" text-anchor="end" fill="#52c41a">−6.04%</text>
+</g>
+</svg>
+</div>
+<div class="note">超额＝产品收益−中证500 收益（几何口径），由媒体按私募排排网净值制表，未经幻方确认；不同份额、不同成立时点会有差异，这里只看趋势。</div>
+</section>
+
+<section>
+<h2><span class="no">02</span> 2026 到底发生了什么</h2>
+<div class="lead">三个数字，按时间顺序：7 月的单月、10 月的单周、11 月的全年。</div>
+<div class="scroll"><table>
+<thead><tr><th class="l" style="width:120px">时间</th><th class="l">事实</th><th class="l" style="width:210px">读数</th></tr></thead>
+<tbody>
+<tr><td class="l">2026-07</td><td>多只产品单月跌超 20%，核心产品最大回撤 22.15%；9 只展示产品 8 只年内转负</td><td class="l">满仓多头在单边下跌里没有缓冲</td></tr>
+<tr><td class="l">2026-10 末</td><td>某指增多策略产品单周净值跌 10%，为成立以来最大单周跌幅</td><td class="l">低换手长持仓遇到快速轮动</td></tr>
+<tr><td class="l">2026 下半年</td><td>沪深300 多策略1号 −38.7%、500 进取1号 −39.7%、1000 多策略2号 −39%</td><td class="l">三条产品线同步失灵，不是单只产品问题</td></tr>
+<tr><td class="l">2026 全年</td><td>500 多策略1号 −24.41%，跑输指数 6.04 个点</td><td class="l">成立以来首次全年负超额</td></tr>
+</tbody></table></div>
+<p>同一时期，九坤、明汯、衍复等头部量化的指增产品年内也已转负，但<b>超额仍为正、亏损幅度明显小于所跟踪指数</b>；幻方是少数几只"跌得比指数还多"的。这条对比很关键——它把"行业 beta 问题"和"个体 alpha 问题"分开了。</p>
+<div class="warnbox">
+<b>先把归因说清楚，再谈能不能抄。</b>2026 年幻方的负超额，至少四层原因同时成立：
+①规模（峰值约 1400 亿，调仓摩擦最大）；②低换手、长持仓（公司自述策略特征，遇快速轮动吃亏）；
+③2024 年 9 月起清空对冲、只剩股票多头（没有对冲端缓冲）；④DeepSeek 出圈后资金高位涌入，被动满仓接盘。
+四层里没有一层是"模型不聪明"。
+</div>
+</section>
+
+<section>
+<h2><span class="no">03</span> 一个被忽略的结构事实：指增没有"仓位"这个变量</h2>
+<p>2022 年回撤时，幻方市场总监梁键的原话是：量化指数增强<b>"其实是不去做宏观判断的，永远满仓，不会控制仓位"</b>。这句话解释了 2021 和 2026 两次大回撤为什么长得一样——他能调的只有持仓集中度和规模，调不了仓位。</p>
+<div class="okbox">
+<b>这正是个人投资者唯一的结构性优势。</b>机构受产品契约约束必须满仓，你可以 30% 仓位、可以空仓、可以拿现金。
+所以"学梁文锋"的正确姿势不是复制他的满仓多头，而是把他<b>做不到的那件事</b>补上：<b>用大盘环境决定总仓位，用选股决定买什么。</b>
+</div>
+<p>幻方官网对策略的自述是"依据基本面数据、另类数据和行情数据为证券定价，对证券价格的非理性波动进行逆向交易"；产品手册里中证500 指增的公式是"技术面多周期预测 + 基本面预测 + 另类策略（打新、套利）+ 交易执行优化"四层叠加。四层里没有一层叫"择时"——不是遗漏，是产品定位。</p>
+</section>
+
+<section>
+<h2><span class="no">04</span> 2026 否定了三种"抄作业"方式</h2>
+<div class="card"><div class="h">否定一：抄因子</div>
+<p style="margin:0">2025 年还能做出 19.22% 的超额，2026 年变成 −6.04%，中间没有换模型。因子还是那批因子，只是用的人太多、方向太一致。任何"网上能查到的因子组合"，抄过去就是拥挤的一部分。</p></div>
+<div class="card"><div class="h">否定二：抄满仓</div>
+<p style="margin:0">他 2026 年跌 24%，是因为产品必须满仓。个人如果照抄"永远满仓 + 集中科技"，等于主动放弃自己唯一的优势，还额外承担了没有对冲端的风险。</p></div>
+<div class="card"><div class="h">否定三：抄规模</div>
+<p style="margin:0">规模是幻方 2021 和 2026 两次回撤的共同项。对个人来说，"规模"的反面不是"越大越好"，而是"容量约束"——你的策略能装多少钱，比它一年赚多少更重要。</p></div>
+<div class="note">他 2019 年就说过：量化进步符合摩尔定律、每 18 个月能力翻倍；alpha 最终会收敛为零，市场有效之后"直接买指数"。2026 年是这句话的一次公开兑现，不是打脸。</div>
+</section>
+
+<section>
+<h2><span class="no">05</span> 能抄的五条，已经落成参数</h2>
+<div class="lead">这一版不再停在"原则"，每条都给出可执行口径；括号里是本系统 4.9 的落地位置。</div>
+<div class="scroll"><table>
+<thead><tr><th class="l" style="width:110px">纪律</th><th class="l">口径</th><th class="l" style="width:190px">落地（4.9）</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>仓位档位</b></td><td>用指数相对 20 日均线、均线斜率、池内上涨家数三项打分，映射 0 / 30 / 60 / 100 四档目标仓位；档位决定组合总敞口，不决定选哪只</td><td class="l">选股页「大盘档位」卡</td></tr>
+<tr><td class="l"><b>净成本排序</b></td><td>双边成本按 0.20% 计（佣金 0.025%×2 + 印花 0.05% + 过户 0.001%×2 + 滑点 0.05%×2），按调仓周期折算年化拖累：5 日≈10.1%、10 日≈5.1%、20 日≈2.5%，从评分里扣</td><td class="l">「净评分」列 + 周期选择</td></tr>
+<tr><td class="l"><b>组合约束</b></td><td>10—15 只、单票 ≤10%、单行业 ≤30%、剔除近 20 日波动率最高 10%，权重再乘档位</td><td class="l">「生成组合」面板</td></tr>
+<tr><td class="l"><b>拥挤度</b></td><td>与前 3 期组合的重合率 >60%，或行业集中度过高，整体降权并在面板上标红</td><td class="l">组合面板「重合率」</td></tr>
+<tr><td class="l"><b>归因</b></td><td>每期固定记录：档位、入选标的、行业分布、成本拖累；复盘页按"选股 / 时点 / 成本"三段拆</td><td class="l">复盘页 + 组合快照</td></tr>
+</tbody></table></div>
+<div class="note">成本口径是估算：不同券商佣金、不同成交金额的实际滑点差异很大；印花税按卖出单边 0.05% 计。用之前按自己的费率改一遍，结论会更贴近实际。</div>
+</section>
+
+<section>
+<h2><span class="no">06</span> 抄不动的四条（这一版没有变化）</h2>
+<div class="scroll"><table>
+<thead><tr><th class="l" style="width:120px">项目</th><th class="l">量级</th><th class="l" style="width:290px">为什么不该追</th></tr></thead>
+<tbody>
+<tr><td class="l">算力</td><td>萤火一号 18.4 PFLOPS / 1100 张卡起步，二号约万卡</td><td class="l">对 10 万本金的组合，瓶颈是样本与数据，不是算力</td></tr>
+<tr><td class="l">通道</td><td>低延迟席位、专线、托管</td><td class="l">成本百万级，收益依赖规模；小资金做 T0 手续费吃掉全部价差</td></tr>
+<tr><td class="l">另类数据</td><td>10 PB、数十数据源、年费高昂</td><td class="l">无法分摊到小组合，A 股历史长度也不够</td></tr>
+<tr><td class="l">打新配售</td><td>数百只产品同时申购</td><td class="l">靠产品数量与资金体量；2026 年也只是"补一点"，救不了负超额</td></tr>
+</tbody></table></div>
+</section>
+
+<section>
+<h2><span class="no">07</span> 结论</h2>
+<div class="hero" style="border-left-color:#f5c451">
+<div class="t" style="color:#f5c451">三句话</div>
+<p style="margin:0 0 6px"><b>第一，他的 alpha 是真的，但会衰减。</b>2019—2025 年七年里六年正超额，2026 年转负——不是骗局，是容量与拥挤的必然。</p>
+<p style="margin:0 0 6px"><b>第二，他最大的约束是"必须满仓"。</b>这条约束对产品是刚性的，对个人不是。仓位是我们唯一能用、而他用不了的工具。</p>
+<p style="margin:0"><b>第三，值得抄的是流程，不是参数。</b>数据优先、低成本、分散、监控拥挤、每期归因——这五件事不需要算力，只需要纪律。</p>
+</div>
+<div class="warnbox">
+<b>本研究不构成任何投资建议。</b>所有业绩数字均来自第三方统计或媒体转述，非幻方官方披露；幻方从未公开因子、权重与风控阈值，任何"具体策略拆解"都只能到架构层。
+</div>
+</section>
+
+<section>
+<h2><span class="no">08</span> 来源</h2>
+<div class="scroll"><table>
+<thead><tr><th class="l" style="width:64px">编号</th><th class="l" style="width:230px">来源</th><th class="l" style="width:80px">类型</th><th class="l">用于支撑</th></tr></thead>
+<tbody>
+<tr><td class="l">[1]</td><td class="l">新浪财经《梁文锋的秋天有点冷》2026-11-29</td><td class="l">二手统计</td><td class="l">下半年 −38.7%/−39.7%/−39%、1400 亿规模、DeepSeek 两轮融资、同行对比</td></tr>
+<tr><td class="l">[2]</td><td class="l">中国经济网 2026-08-05</td><td class="l">二手统计</td><td class="l">7 月单月跌超 20%、9 只产品 8 只年内转负</td></tr>
+<tr><td class="l">[3]</td><td class="l">凤凰网 / 金石杂谈 2026-11-02</td><td class="l">二手</td><td class="l">单周 −10%、成立 9 年 +321%、产品偏科技仓位的推测</td></tr>
+<tr><td class="l">[4]</td><td class="l">经济参考报 2026-04-18</td><td class="l">二手统计</td><td class="l">2026Q1 量化私募 1.8 万亿、61 家百亿</td></tr>
+<tr><td class="l">[5]</td><td class="l">中国证券报（今日头条转载）2022-03-15</td><td class="l">一手引述</td><td class="l">梁键"不做宏观判断、永远满仓、不会控制仓位"、2021 回撤四条归因</td></tr>
+<tr><td class="l">[6]</td><td class="l">幻方官网</td><td class="l">一手</td><td class="l">2008 年起积累数据、10 PB、逆向交易自述</td></tr>
+<tr><td class="l">[7]</td><td class="l">幻方量化产品手册 / 东方财富研报</td><td class="l">一手＋三方</td><td class="l">指增四层叠加公式、对冲保留约 10% 多头敞口、萤火一号 18.4 PFLOPS</td></tr>
+<tr><td class="l">[8]</td><td class="l">InfoQ 2019 金牛奖演讲全文</td><td class="l">一手</td><td class="l">量化=决策方式、摩尔定律、alpha 收敛为零</td></tr>
+</tbody></table></div>
+</section>
+
+<footer class="foot">
+<p>本报告由公开信息整理，用于方法论研究，不构成投资建议。产品业绩均引自第三方统计或媒体转述，与幻方官方披露可能存在口径差异。</p>
+<p>© 2026 Moses 版权所有 · 全部版权归 Moses 所有 · <a href="mailto:moses.lee@outlook.com">moses.lee@outlook.com</a></p>
+</footer>
+
+</div></body></html>

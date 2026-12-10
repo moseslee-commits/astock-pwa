@@ -1,0 +1,27 @@
+/* AST 移动端与可访问性基线 - 构建时内联进各页面 */
+#ast-mobile-css { display: none; }
+
+@media (max-width: 768px) {
+  input, select, textarea { font-size: 16px !important; }
+  button, a.btn, .tab, [role="button"] { min-height: 44px; min-width: 44px; }
+  .m-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .m-table-scroll table { min-width: max-content; }
+  #toastContainer { right: 12px; left: 12px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .toast { max-width: 100%; word-break: break-word; }
+}
+
+:focus-visible {
+  outline: 2px solid #85b7eb;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

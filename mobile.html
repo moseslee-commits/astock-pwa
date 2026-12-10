@@ -839,7 +839,11 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
 
   function localApiAvailable() {
     return memo('ast_api_probe', 60000, function () {
-      if (location.protocol === 'file:') return Promise.resolve(false);
+      // 仅本地/局域网页可能挂 Python 服务；file: 与托管站点一律直连数据源，避免 /api 404
+      var host = String(location.hostname || '');
+      var served = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(host) ||
+                   /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+      if (!served) return Promise.resolve(false);
       return fetchJSON(apiBase() + '/api/health', { timeout: 1500, retries: 0 })
         .then(function (d) { return !!(d && d.status === 'ok'); })
         .catch(function () { return false; });
@@ -1012,21 +1016,28 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
   function getKlineJsonp(target, days) {
     days = days || 80;
     // 东财 push2his 已停用，改腾讯 fqkline（ACAO:*，跨域可读）；两家的日K字段顺序一致：日期,开,收,高,低,量
+    // 2026-12 起 web.ifzq.gtimg.cn 的 fqkline/get 返回 501，host 换成 ifzq.gtimg.cn（同路径同参数）
     var api = target.market === 'US' ? 'usfqkline' : (target.market === 'HK' ? 'hkfqkline' : 'fqkline');
-    var url = 'https://web.ifzq.gtimg.cn/appstock/app/' + api + '/get?param=' +
-      target.tencent + ',day,,,' + days + ',qfq';
-    return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
-      if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
-      return resp.json();
-    }).then(function (d) {
-      var node = d && d.data ? d.data[target.tencent] : null;
-      var rows = (node && (node.qfqday || node.day)) || [];
-      return rows.map(function (k) {
-        var p = Array.isArray(k) ? k.slice() : String(k).split(',');
-        while (p.length < 7) p.push(0);
-        return p.slice(0, 7).join(',');
-      });
-    }).catch(function () { return []; });
+    var HOSTS = ['https://ifzq.gtimg.cn', 'https://web.ifzq.gtimg.cn'];
+    function attempt(i) {
+      if (i >= HOSTS.length) return Promise.resolve([]);
+      var url = HOSTS[i] + '/appstock/app/' + api + '/get?param=' +
+        target.tencent + ',day,,,' + days + ',qfq';
+      return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
+        if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
+        return resp.json();
+      }).then(function (d) {
+        var node = d && d.data ? d.data[target.tencent] : null;
+        var rows = (node && (node.qfqday || node.day)) || [];
+        if (!rows.length && i + 1 < HOSTS.length) return attempt(i + 1);
+        return rows.map(function (k) {
+          var p = Array.isArray(k) ? k.slice() : String(k).split(',');
+          while (p.length < 7) p.push(0);
+          return p.slice(0, 7).join(',');
+        });
+      }).catch(function () { return attempt(i + 1); });
+    }
+    return attempt(0);
   }
 
   global.AST = {
@@ -1083,7 +1094,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="user-name">投资者</div>
             <div class="user-meta"><span class="sync-dot"></span>数据已同步 · <span id="todayDate"></span></div>
         </div>
-        <div class="header-badge">v4.8.3</div>
+        <div class="header-badge">v4.9.0</div>
     </div>
 </div>
 
@@ -1175,7 +1186,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">🏷️</div>
             <div class="menu-info">
                 <div class="menu-name">版本信息</div>
-                <div class="menu-desc">当前 <span data-app-version>v4.8.3</span> · 查看更新记录</div>
+                <div class="menu-desc">当前 <span data-app-version>v4.9.0</span> · 查看更新记录</div>
             </div>
             <div class="menu-arrow">›</div>
         </a>
@@ -1187,11 +1198,19 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
             </div>
             <div class="menu-arrow">›</div>
         </a>
+        <a class="menu-item" href="./research-liangwenfeng.html">
+            <div class="menu-icon" style="background:rgba(14,203,129,0.15)">📈</div>
+            <div class="menu-info">
+                <div class="menu-name">策略研究 · 梁文锋</div>
+                <div class="menu-desc">幻方量化 2019–2026 年度收益与「仓位」缺席</div>
+            </div>
+            <div class="menu-arrow">›</div>
+        </a>
         <a class="menu-item" href="#aboutSheet" onclick="event.preventDefault();openAboutSheet()">
             <div class="menu-icon" style="background:rgba(99,102,241,0.15)">ℹ️</div>
             <div class="menu-info">
                 <div class="menu-name">关于</div>
-                <div class="menu-desc">版本 <span data-app-version>v4.8.3</span> · 五维共振选股</div>
+                <div class="menu-desc">版本 <span data-app-version>v4.9.0</span> · 五维共振选股</div>
             </div>
             <div class="menu-arrow">›</div>
         </a>
@@ -1213,7 +1232,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>版本信息</h3>
-        <div class="sheet-body" style="text-align:left">当前版本：<span data-app-version>v4.8.3</span>
+        <div class="sheet-body" style="text-align:left">当前版本：<span data-app-version>v4.9.0</span>
 
 最近更新
 · 美股行情与 K 线链路修复，支持 A股 / 港股 / 美股实时查询
@@ -1224,7 +1243,7 @@ body { padding-bottom: calc(72px + var(--safe-bottom)); }
 在线版本更新
 · 网页版：<a data-channel="web" href="https://moseslee-commits.github.io/astock-pwa/dashboard.html" style="color:#818cf8;word-break:break-all">打开在线看板</a>
 · 行情查询：<a data-channel="web" href="https://moseslee-commits.github.io/astock-pwa/quote.html" style="color:#818cf8;word-break:break-all">打开实时行情</a>
-<span data-channel="apk">· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.8.3.apk" style="color:#818cf8;word-break:break-all">下载 <span data-app-version>v4.8.3</span> APK</a></span>
+<span data-channel="apk">· 最新安装包：<a href="https://moseslee-commits.github.io/astock-pwa/astock_v4.9.0.apk" style="color:#818cf8;word-break:break-all">下载 <span data-app-version>v4.9.0</span> APK</a></span>
 · 更新日志：<a href="./changelog.html" style="color:#818cf8">查看全部</a>
 
 © 2026 Moses 版权所有
@@ -1241,7 +1260,7 @@ moses.lee@outlook.com</div>
     <div class="sheet">
         <div class="sheet-handle"></div>
         <h3>关于系统</h3>
-        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.8.3</span>
+        <div class="sheet-body">A股智能选股系统 <span data-app-version>v4.9.0</span>
 
 五维共振策略 · 75只龙头股
 数据来源：东方财富实时行情
@@ -1274,7 +1293,7 @@ moses.lee@outlook.com</div>
 <div class="toast-container" id="toastContainer"></div>
 
 <script>
-window.APP_VERSION = '4.8.3';
+window.APP_VERSION = '4.9.0';
 // 日期
 document.getElementById('todayDate').textContent = new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric', weekday:'short'});
 
@@ -1353,7 +1372,7 @@ function doClearCache() {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.3 · © 2026 Moses 版权所有<br>
+  v4.9.0 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 

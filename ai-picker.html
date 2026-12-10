@@ -653,7 +653,11 @@
 
   function localApiAvailable() {
     return memo('ast_api_probe', 60000, function () {
-      if (location.protocol === 'file:') return Promise.resolve(false);
+      // 仅本地/局域网页可能挂 Python 服务；file: 与托管站点一律直连数据源，避免 /api 404
+      var host = String(location.hostname || '');
+      var served = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(host) ||
+                   /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+      if (!served) return Promise.resolve(false);
       return fetchJSON(apiBase() + '/api/health', { timeout: 1500, retries: 0 })
         .then(function (d) { return !!(d && d.status === 'ok'); })
         .catch(function () { return false; });
@@ -826,21 +830,28 @@
   function getKlineJsonp(target, days) {
     days = days || 80;
     // 东财 push2his 已停用，改腾讯 fqkline（ACAO:*，跨域可读）；两家的日K字段顺序一致：日期,开,收,高,低,量
+    // 2026-12 起 web.ifzq.gtimg.cn 的 fqkline/get 返回 501，host 换成 ifzq.gtimg.cn（同路径同参数）
     var api = target.market === 'US' ? 'usfqkline' : (target.market === 'HK' ? 'hkfqkline' : 'fqkline');
-    var url = 'https://web.ifzq.gtimg.cn/appstock/app/' + api + '/get?param=' +
-      target.tencent + ',day,,,' + days + ',qfq';
-    return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
-      if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
-      return resp.json();
-    }).then(function (d) {
-      var node = d && d.data ? d.data[target.tencent] : null;
-      var rows = (node && (node.qfqday || node.day)) || [];
-      return rows.map(function (k) {
-        var p = Array.isArray(k) ? k.slice() : String(k).split(',');
-        while (p.length < 7) p.push(0);
-        return p.slice(0, 7).join(',');
-      });
-    }).catch(function () { return []; });
+    var HOSTS = ['https://ifzq.gtimg.cn', 'https://web.ifzq.gtimg.cn'];
+    function attempt(i) {
+      if (i >= HOSTS.length) return Promise.resolve([]);
+      var url = HOSTS[i] + '/appstock/app/' + api + '/get?param=' +
+        target.tencent + ',day,,,' + days + ',qfq';
+      return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
+        if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
+        return resp.json();
+      }).then(function (d) {
+        var node = d && d.data ? d.data[target.tencent] : null;
+        var rows = (node && (node.qfqday || node.day)) || [];
+        if (!rows.length && i + 1 < HOSTS.length) return attempt(i + 1);
+        return rows.map(function (k) {
+          var p = Array.isArray(k) ? k.slice() : String(k).split(',');
+          while (p.length < 7) p.push(0);
+          return p.slice(0, 7).join(',');
+        });
+      }).catch(function () { return attempt(i + 1); });
+    }
+    return attempt(0);
   }
 
   global.AST = {
@@ -897,7 +908,7 @@
 <body>
 <div class="head">
   <h1>🤖 AI 智能研判</h1>
-  <span class="badge header-badge">v4.8.3</span>
+  <span class="badge header-badge">v4.9.0</span>
 </div>
 
 <div class="wrap">
@@ -977,7 +988,7 @@
   <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
 </div>
 <script>
-window.APP_VERSION = '4.8.3';
+window.APP_VERSION = '4.9.0';
 </script>
 <script>
 (function () {
@@ -1280,7 +1291,11 @@ window.APP_VERSION = '4.8.3';
     $('apiKey').onchange = function () {
       window.AST.storage.set('astock_ai_api_key', $('apiKey').value.trim());
     };
-    window.AST.fetchJSON('/api/ai/status', { timeout: 2500, retries: 0 }).then(function (status) {
+    window.AST.localApiAvailable().then(function (ok) {
+      if (!ok) { setStatus('直连数据源模式 · 无本地 AI 服务（托管页面）'); return null; }
+      return window.AST.fetchJSON('/api/ai/status', { timeout: 2500, retries: 0 });
+    }).then(function (status) {
+      if (!status) return;
       setStatus('本地服务可用 · ' + (status.model || '模型未配置') +
         ' · Ollama ' + (status.ollama_available ? '在线' : '离线'));
       $('rankingNote').textContent = status.ranking_allowed

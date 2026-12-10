@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.8.3';</script>
+<script>window.APP_VERSION = '4.9.0';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -876,7 +876,11 @@ body {
 
   function localApiAvailable() {
     return memo('ast_api_probe', 60000, function () {
-      if (location.protocol === 'file:') return Promise.resolve(false);
+      // 仅本地/局域网页可能挂 Python 服务；file: 与托管站点一律直连数据源，避免 /api 404
+      var host = String(location.hostname || '');
+      var served = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(host) ||
+                   /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+      if (!served) return Promise.resolve(false);
       return fetchJSON(apiBase() + '/api/health', { timeout: 1500, retries: 0 })
         .then(function (d) { return !!(d && d.status === 'ok'); })
         .catch(function () { return false; });
@@ -1049,21 +1053,28 @@ body {
   function getKlineJsonp(target, days) {
     days = days || 80;
     // 东财 push2his 已停用，改腾讯 fqkline（ACAO:*，跨域可读）；两家的日K字段顺序一致：日期,开,收,高,低,量
+    // 2026-12 起 web.ifzq.gtimg.cn 的 fqkline/get 返回 501，host 换成 ifzq.gtimg.cn（同路径同参数）
     var api = target.market === 'US' ? 'usfqkline' : (target.market === 'HK' ? 'hkfqkline' : 'fqkline');
-    var url = 'https://web.ifzq.gtimg.cn/appstock/app/' + api + '/get?param=' +
-      target.tencent + ',day,,,' + days + ',qfq';
-    return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
-      if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
-      return resp.json();
-    }).then(function (d) {
-      var node = d && d.data ? d.data[target.tencent] : null;
-      var rows = (node && (node.qfqday || node.day)) || [];
-      return rows.map(function (k) {
-        var p = Array.isArray(k) ? k.slice() : String(k).split(',');
-        while (p.length < 7) p.push(0);
-        return p.slice(0, 7).join(',');
-      });
-    }).catch(function () { return []; });
+    var HOSTS = ['https://ifzq.gtimg.cn', 'https://web.ifzq.gtimg.cn'];
+    function attempt(i) {
+      if (i >= HOSTS.length) return Promise.resolve([]);
+      var url = HOSTS[i] + '/appstock/app/' + api + '/get?param=' +
+        target.tencent + ',day,,,' + days + ',qfq';
+      return global.fetch(url, { cache: 'no-store' }).then(function (resp) {
+        if (!resp.ok) throw new NetworkError('kline http ' + resp.status);
+        return resp.json();
+      }).then(function (d) {
+        var node = d && d.data ? d.data[target.tencent] : null;
+        var rows = (node && (node.qfqday || node.day)) || [];
+        if (!rows.length && i + 1 < HOSTS.length) return attempt(i + 1);
+        return rows.map(function (k) {
+          var p = Array.isArray(k) ? k.slice() : String(k).split(',');
+          while (p.length < 7) p.push(0);
+          return p.slice(0, 7).join(',');
+        });
+      }).catch(function () { return attempt(i + 1); });
+    }
+    return attempt(0);
   }
 
   global.AST = {
@@ -1177,6 +1188,38 @@ body {
     <div class="stat-label">平均PE</div>
     <div class="stat-value" id="avgPE">--</div>
   </div>
+</div>
+
+<!-- v4.9 策略约束：仓位档位 / 成本 / 组合 -->
+<div class="plan-card" id="planPanel">
+  <div class="plan-head">
+    <div>
+      <div class="plan-title">大盘档位 · 目标仓位</div>
+      <div class="plan-sub">指数位置 + 20 日线斜率 + 池内上涨宽度 → 0 / 30 / 50 / 70 / 100 五档</div>
+    </div>
+    <button type="button" class="plan-btn" onclick="loadRegime()">刷新</button>
+  </div>
+  <div id="regimeBody" style="margin-top:10px"><span style="color:var(--text-sec);font-size:12px">正在读取指数…</span></div>
+  <div class="plan-split"></div>
+  <div class="plan-row">
+    <label>调仓周期
+      <select id="rebalanceDays" onchange="rerankResults()">
+        <option value="5">5 日</option>
+        <option value="10">10 日</option>
+        <option value="20" selected>20 日</option>
+      </select>
+    </label>
+    <label>组合只数
+      <select id="planCount">
+        <option value="10" selected>10 只</option>
+        <option value="15">15 只</option>
+      </select>
+    </label>
+    <button type="button" class="plan-btn primary" onclick="buildPortfolio()">按约束生成组合</button>
+    <span id="costHint" style="font-size:11.5px;color:var(--text-sec)"></span>
+  </div>
+  <div class="plan-note">成本口径：双边 0.20%（佣金 0.025%×2 + 印花税 0.05% + 过户费 0.002% + 滑点 0.10%），按周期折算年化后从评分中扣除，得到「净评分」。目标仓位 <b id="planTargetPos">—</b>。</div>
+  <div class="plan-out" id="planOut"></div>
 </div>
 
 <div class="main-layout">
@@ -1445,6 +1488,8 @@ function renderMobileCards(data) {
     const price = item.f2 ? Number(item.f2) / 100 : 0;
     const changeClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
     const scoreClass = item.score >= 75 ? 'high' : item.score >= 60 ? 'mid' : 'low';
+    const netScore = item.netScore != null ? item.netScore : item.score;
+    const netClass = netScore >= 75 ? 'high' : netScore >= 60 ? 'mid' : 'low';
     
     // 标签
     let tags = '';
@@ -1457,7 +1502,7 @@ function renderMobileCards(data) {
         <div class="mpc-name-row">
           <span class="mpc-name">${item.stock.name}</span>
           <span class="mpc-code">${item.stock.code}</span>
-          <span class="mpc-score-badge ${scoreClass}">${item.score}分</span>
+          <span class="mpc-score-badge ${netClass}">${netScore}分</span>
         </div>
         <div class="mpc-sector">${item.stock.sector} · PE ${item.pe > 0 ? item.pe.toFixed(1) : '--'}</div>
         ${tags ? `<div class="mpc-tags">${tags}</div>` : ''}
@@ -1755,8 +1800,10 @@ async function runScreening() {
     });
   }
 
-  // 按评分排序
-  filtered.sort((a, b) => b.score - a.score);
+  // 净评分（扣掉年化交易成本）后排序
+  applyNetScores(filtered);
+  window.__lastFiltered = filtered;
+  filtered.sort((a, b) => b.netScore - a.netScore);
 
   // 更新统计
   document.getElementById('matchCount').textContent = filtered.length;
@@ -1783,7 +1830,7 @@ function renderResults(data) {
 
   let html = '<table class="result-table"><thead><tr>';
   html += '<th>代码</th><th>名称</th><th>板块</th>';
-  html += '<th class="nums">评分</th><th class="nums">现价</th><th class="nums">涨跌幅</th>';
+  html += '<th class="nums">评分</th><th class="nums">净分</th><th class="nums">现价</th><th class="nums">涨跌幅</th>';
   html += '<th class="nums">成交额(亿)</th><th class="nums">量比</th>';
   html += '<th class="nums">PE</th><th>选股理由</th><th>操作</th>';
   html += '</tr></thead><tbody>';
@@ -1805,6 +1852,9 @@ function renderResults(data) {
     html += `<td><strong>${item.stock.name}</strong></td>`;
     html += `<td style="color:var(--text-sec)">${item.stock.sector}</td>`;
     html += `<td class="nums"><span class="score-badge ${scoreClass}">${item.score}</span></td>`;
+    const net = item.netScore != null ? item.netScore : item.score;
+    const netClass = net >= 75 ? 'score-high' : net >= 60 ? 'score-mid' : 'score-low';
+    html += `<td class="nums" title="扣除年化交易成本后的评分"><span class="score-badge ${netClass}">${net}</span></td>`;
     html += `<td class="nums">${price.toFixed(2)}</td>`;
     html += `<td class="nums" style="color:${pct >= 0 ? 'var(--up)' : 'var(--down)'}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>`;
     const volRatio = item.f10 ? Number(item.f10) / 100 : 0;
@@ -1956,6 +2006,238 @@ window.addEventListener('storage', function(e) {
 
 // Toast提示
 
+/* ===== v4.9 仓位档位 / 净成本 / 组合约束 ===== */
+const PLAN_COST_ROUND = 0.0020;   // 双边成本估算：佣金0.025%×2 + 印花0.05% + 过户0.002% + 滑点0.10%
+let planRegime = null;
+let planPortfolio = null;
+
+// 成本折算成分数：年化拖累每 0.5 个点扣 1 分（5日≈10.1%→20分，20日≈2.5%→5分）
+function planCostPenalty(days) {
+  const drag = PLAN_COST_ROUND * 250 / Math.max(1, days);
+  return Math.round(drag * 100 * 2);
+}
+
+function planMa(arr, n) {
+  const part = arr.slice(-n);
+  return part.length ? part.reduce((a, b) => a + b, 0) / part.length : 0;
+}
+
+function applyNetScores(list) {
+  const days = Number((document.getElementById('rebalanceDays') || {}).value) || 20;
+  const pen = planCostPenalty(days);
+  list.forEach(it => { it.netScore = Math.max(0, Math.round(it.score - pen)); });
+  const hint = document.getElementById('costHint');
+  if (hint) {
+    hint.textContent = `${days} 日调仓：年化成本拖累 ${(PLAN_COST_ROUND * 250 / days * 100).toFixed(1)}%，净评分统一扣 ${pen} 分`;
+  }
+  return pen;
+}
+
+function rerankResults() {
+  const src = window.__lastFiltered;
+  if (!src || !src.length) return;
+  applyNetScores(src);
+  src.sort((a, b) => b.netScore - a.netScore);
+  renderResults(src);
+  renderMobileCards(src);
+  if (planPortfolio && planPortfolio.length) { buildPortfolio(); }
+}
+
+async function planCloses(symbol) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const rows = await AST.getKline(symbol, 60);
+      const closes = (rows || []).map(r => parseFloat(String(r).split(',')[2])).filter(v => isFinite(v) && v > 0);
+      if (closes.length > 25) return closes;
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 500 + attempt * 700));
+  }
+  return [];
+}
+
+async function loadRegime() {
+  const box = document.getElementById('regimeBody');
+  if (!box) return;
+  box.innerHTML = '<span style="color:var(--text-sec);font-size:12px">正在读取指数与池内宽度…</span>';
+  try {
+    const defs = [
+      { secid: '1.000001', name: '上证指数' },
+      { secid: '0.399001', name: '深证成指' },
+      { secid: '0.399006', name: '创业板指' },
+      { secid: '1.000905', name: '中证500' }
+    ];
+    const map = {};
+    for (const d of defs) {
+      const closes = await planCloses(d.secid);
+      if (closes.length) map[d.name] = closes;
+    }
+    const c = map['上证指数'];
+    if (!c) throw new Error('指数数据为空（可点「刷新」重试）');
+    const last = c[c.length - 1];
+    const ma20 = planMa(c, 20);
+    const prev = c.slice(0, -5);
+    const ma20prev = planMa(prev, 20);
+    const ret5 = (last / c[c.length - 6] - 1) * 100;
+    const up = allData.filter(d => d && Number(d.f3) > 0).length;
+    const breadth = allData.length ? up / allData.length : 0;
+
+    let s = 0;
+    const why = [];
+    s += last > ma20 ? 2 : -2;
+    why.push(`上证 ${last.toFixed(0)} ${last > ma20 ? '站上' : '跌破'} 20 日线 ${ma20.toFixed(0)}`);
+    s += ma20 > ma20prev ? 1 : -1;
+    why.push(`20 日线${ma20 > ma20prev ? '上行' : '下行'}（5 日前 ${ma20prev.toFixed(0)}）`);
+    s += ret5 > 0 ? 1 : -1;
+    why.push(`上证 5 日 ${ret5 >= 0 ? '+' : ''}${ret5.toFixed(2)}%`);
+    s += breadth >= 0.6 ? 2 : breadth >= 0.45 ? 1 : breadth >= 0.3 ? 0 : -2;
+    why.push(`池内上涨 ${up}/${allData.length}（${(breadth * 100).toFixed(0)}%）`);
+    const otherNames = ['深证成指', '创业板指', '中证500'].filter(n => map[n]);
+    const upIdx = otherNames.filter(n => {
+      const a = map[n];
+      return a[a.length - 1] > a[a.length - 6];
+    }).length;
+    if (otherNames.length) {
+      s += upIdx >= 2 ? 1 : -1;
+      why.push(`其他指数 5 日 ${upIdx}/${otherNames.length} 上涨`);
+    }
+
+    let level, pos;
+    if (s >= 4) { level = '进攻'; pos = 100; }
+    else if (s >= 2) { level = '偏多'; pos = 70; }
+    else if (s >= 0) { level = '中性'; pos = 50; }
+    else if (s >= -2) { level = '防守'; pos = 30; }
+    else { level = '空仓'; pos = 0; }
+    planRegime = { score: s, level: level, pos: pos, why: why };
+    renderRegime();
+  } catch (e) {
+    box.innerHTML = '<span style="color:var(--down);font-size:12px">档位计算失败：' + String(e && e.message || e) + '</span> '
+      + '<button type="button" class="plan-btn" style="margin-left:8px" onclick="loadRegime()">重试</button>';
+  }
+}
+
+function renderRegime() {
+  const box = document.getElementById('regimeBody');
+  if (!box || !planRegime) return;
+  const r = planRegime;
+  const color = r.pos >= 70 ? 'var(--up)' : r.pos > 0 ? '#ff9f43' : 'var(--down)';
+  let html = '<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">'
+    + '<span style="font-size:24px;font-weight:700;color:' + color + '">' + r.level + '</span>'
+    + '<span style="font-size:13px;color:var(--text-sec)">目标仓位 ' + r.pos + '%</span>'
+    + '<span style="font-size:11.5px;color:var(--text-sec)">档位分 ' + r.score + ' / ±7</span></div>'
+    + '<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--text-sec);line-height:1.8">';
+  r.why.forEach(w => { html += '<li>' + w + '</li>'; });
+  html += '</ul>';
+  box.innerHTML = html;
+  const t = document.getElementById('planTargetPos');
+  if (t) t.textContent = r.pos + '%';
+}
+
+function planHistory() {
+  try { return JSON.parse(localStorage.getItem('astock_plan_hist') || '[]'); } catch (e) { return []; }
+}
+
+function planSaveHistory(codes) {
+  const h = planHistory();
+  h.unshift({ date: new Date().toISOString().slice(0, 10), codes: codes });
+  try { localStorage.setItem('astock_plan_hist', JSON.stringify(h.slice(0, 4))); } catch (e) {}
+}
+
+// 与最近 3 期组合的平均重合率（不含本次）
+function planOverlap(codes) {
+  const h = planHistory().slice(0, 3);
+  if (!h.length) return null;
+  const set = new Set(codes);
+  const rates = h.map(e => (e.codes || []).filter(c => set.has(c)).length / Math.max(1, codes.length));
+  return rates.reduce((a, b) => a + b, 0) / rates.length;
+}
+
+async function buildPortfolio() {
+  const out = document.getElementById('planOut');
+  if (!out) return;
+  const src = (window.__lastFiltered || []).slice();
+  if (!src.length) {
+    out.innerHTML = '<div style="font-size:12px;color:var(--text-sec)">先执行一次「选股」，再按约束生成组合。</div>';
+    return;
+  }
+  const n = Number(document.getElementById('planCount').value) || 10;
+  const exposure = planRegime ? planRegime.pos : 50;
+  out.innerHTML = '<div style="font-size:12px;color:var(--text-sec)">正在按约束分配（含 20 日波动率过滤）…</div>';
+
+  const cand = src.slice(0, Math.min(src.length, n + 8));
+  let volMap = {};
+  try {
+    const vols = await AST.batchRun(cand, async function (it) {
+      const rows = await AST.getKline(it.symbol || it.stock.code, 30);
+      const closes = rows.map(r => parseFloat(String(r).split(',')[2])).filter(v => isFinite(v) && v > 0);
+      const rets = [];
+      for (let i = 1; i < closes.length; i++) rets.push(closes[i] / closes[i - 1] - 1);
+      const tail = rets.slice(-20);
+      const mean = tail.length ? tail.reduce((a, b) => a + b, 0) / tail.length : 0;
+      const sd = tail.length ? Math.sqrt(tail.reduce((a, b) => a + (b - mean) * (b - mean), 0) / tail.length) * 100 : 0;
+      return { code: it.stock.code, vol: sd };
+    }, { size: 6, delay: 30 });
+    (vols || []).forEach(v => { if (v && v.code) volMap[v.code] = v.vol; });
+  } catch (e) { volMap = {}; }
+
+  // 剔除近 20 日波动率最高的 10%
+  const sortedByVol = cand.filter(it => volMap[it.stock.code] > 0)
+    .sort((a, b) => volMap[b.stock.code] - volMap[a.stock.code]);
+  const cutN = Math.floor(sortedByVol.length * 0.1);
+  const banned = new Set(sortedByVol.slice(0, cutN).map(it => it.stock.code));
+
+  const rows = [];
+  const sectorW = {};
+  let used = 0;
+  const base = Math.min(10, exposure / n);   // 单票基准权重：仓位均分，但不超 10%
+  for (const it of cand) {
+    if (rows.length >= n) break;
+    if (banned.has(it.stock.code)) continue;
+    const sec = it.stock.sector;
+    const room = 30 - (sectorW[sec] || 0);
+    if (room < base * 0.5) continue;
+    const w = Math.round(Math.min(base, room) * 10) / 10;
+    if (w <= 0) break;
+    sectorW[sec] = (sectorW[sec] || 0) + w;
+    used = Math.round((used + w) * 10) / 10;
+    rows.push({
+      code: it.stock.code, name: it.stock.name, sector: sec,
+      score: it.netScore != null ? it.netScore : it.score,
+      vol: volMap[it.stock.code] || 0, w: w
+    });
+  }
+
+  if (!rows.length) {
+    out.innerHTML = '<div style="font-size:12px;color:var(--text-sec)">当前条件下凑不出满足约束的组合（行业过于集中或仓位上限过低），请放宽筛选或换档位。</div>';
+    return;
+  }
+
+  const codes = rows.map(r => r.code);
+  const overlap = planOverlap(codes);
+  planPortfolio = rows;
+  planSaveHistory(codes);
+
+  const crown = overlap == null ? '首次生成，无历史可比'
+    : `与近 3 期重合 ${(overlap * 100).toFixed(0)}%` + (overlap > 0.6 ? '（偏高，注意拥挤）' : '');
+  let html = '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-sec);margin-bottom:8px">'
+    + '<span>档位 <b style="color:var(--text)">' + (planRegime ? planRegime.level : '—') + '</b></span>'
+    + '<span>目标仓位 <b style="color:var(--text)">' + exposure + '%</b></span>'
+    + '<span>已分配 <b style="color:var(--text)">' + used + '%</b></span>'
+    + '<span>持仓 <b style="color:var(--text)">' + rows.length + ' 只</b></span>'
+    + '<span style="color:' + (overlap != null && overlap > 0.6 ? 'var(--up)' : 'var(--text-sec)') + '">' + crown + '</span>'
+    + '</div>';
+  html += '<table><thead><tr><th>代码</th><th>名称</th><th>行业</th><th>净评分</th><th>20日波动</th><th>权重</th></tr></thead><tbody>';
+  rows.forEach(r => {
+    html += '<tr><td>' + r.code + '</td><td>' + r.name + '</td><td>' + r.sector + '</td>'
+      + '<td>' + r.score + '</td><td>' + (r.vol ? r.vol.toFixed(2) + '%' : '--') + '</td>'
+      + '<td>' + r.w + '%</td></tr>';
+  });
+  html += '</tbody></table>'
+    + '<div style="font-size:11.5px;color:var(--text-sec);line-height:1.7;margin-top:8px">'
+    + '约束：单票 ≤10%、单行业 ≤30%、剔除 20 日波动最高 10%、总仓位不超过档位。'
+    + '组合由规则机械生成，仅用于研究，不构成买卖建议。</div>';
+  out.innerHTML = html;
+}
+
 // 初始化：支持从行情页 / 看板带 symbol 参数进入
 initSectors();
 (function () {
@@ -1974,6 +2256,7 @@ initSectors();
   }
   applyStrategy();
   document.getElementById('totalCount').textContent = uniqueStocks.length;
+  setTimeout(loadRegime, 600);
 })();
 </script>
 
@@ -2108,6 +2391,24 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 #paneQuote[hidden] { display: none !important; }
 #paneQuote iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 420px; border: 0; background: transparent; }
 @media (min-width: 900px) { #paneQuote iframe { max-width: 560px; margin: 0 auto; } }
+
+/* ===== v4.9 策略约束面板 ===== */
+.plan-card{background:var(--bg-sec);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:0 0 16px}
+.plan-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.plan-title{font-size:14px;font-weight:700}
+.plan-sub{font-size:11.5px;color:var(--text-sec);margin-top:2px}
+.plan-btn{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;cursor:pointer;white-space:nowrap;flex:none}
+.plan-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.plan-split{height:1px;background:var(--border);margin:14px 0}
+.plan-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text-sec)}
+.plan-row select{min-height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px}
+.plan-note{font-size:11.5px;color:var(--text-sec);line-height:1.7;margin-top:10px}
+.plan-out{margin-top:12px;overflow-x:auto}
+.plan-out table{width:100%;border-collapse:collapse;font-size:12.5px}
+.plan-out th,.plan-out td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.plan-out th:nth-child(-n+3),.plan-out td:nth-child(-n+3){text-align:left}
+.plan-out tr:last-child td{border-bottom:0}
+@media(max-width:768px){.plan-card{padding:14px}.plan-row{gap:10px}}
 </style>
 
 
@@ -2133,7 +2434,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.8.3 · © 2026 Moses 版权所有<br>
+  v4.9.0 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
