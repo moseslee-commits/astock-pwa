@@ -35,7 +35,18 @@
 <header class="top"><a href="./mobile.html">‹ 返回</a><h1>更新日志</h1></header>
 <div class="wrap">
     <section class="rel">
-      <header><h2>v4.9.1 <span class="tag">最新</span></h2><time>2026-12-14</time></header>
+      <header><h2>v4.9.2 <span class="tag">最新</span></h2><time>2026-12-14</time></header>
+      <ul>
+        <li>变更（默认解锁）：AI 研判不再裁剪模型措辞、不再把结果降级为「仅观察」、AI 分数直接进入最终排序；买哪只、买多少、AI 与规则如何配比，由你自己决定</li>
+        <li>新增：研判页「AI 权重」滑杆 0–100%（其余为规则分），本地记忆上次取值，请求时随 <code>ai_weight</code> 下发；结果卡显示「模式：已解锁 / 排序：AI 计入权重」</li>
+        <li>新增：候选上限 30 → 120 只（分批 10 只切片调用后合并）；模型漏答某只时自动单只补拾，实测 30 只候选 30/30 覆盖、0 条「仅观察」</li>
+        <li>口径说明：解锁只是放开表达与权重，评分仍只依据特征层的数值，不编造数据；结论不构成投资建议</li>
+        <li>安卓包：沿用 <code>astock_v4.9.1.apk</code>（本次未重打，网页与桌面版为 4.9.2）</li>
+        <li>桌面版：页面资源与窗口标题同步 4.9.2</li>
+      </ul>
+    </section>
+    <section class="rel">
+      <header><h2>v4.9.1</h2><time>2026-12-14</time></header>
       <ul>
         <li>新增（研究落地）：衡极论 v5 全市场检验结论进入产品——2,549 只、124.4 万行、27,078 个行业×日期格；交互项只在「市值前约 1,500 只、非 ST」样本中为正（+0.00025 [+0.00002,+0.00056]），全市场预注册口径为 −0.00009 [−0.00022,−0.00002]（100% 自助样本为负）</li>
         <li>新增：结果表与手机卡片显示市值分层（大盘 ≥1000 亿 / 中盘 300–1000 亿 / 小盘 80–300 亿 / 微盘 &lt;80 亿），悬浮显示具体总市值</li>
@@ -227,7 +238,7 @@
         <li>480px / 390px 断点收敛，卡片化替代横向表格</li>
       </ul>
     </section>
-  <div class="foot">v4.9.1 · © 2026 Moses 版权所有<br>moses.lee@outlook.com</div>
+  <div class="foot">v4.9.2 · © 2026 Moses 版权所有<br>moses.lee@outlook.com</div>
 </div>
 </body>
 </html>
