@@ -46,6 +46,17 @@
   .tag.risk{background:rgba(239,75,75,.12);color:#ff9b9b}
   .tag.gap{background:rgba(245,196,81,.12);color:#ffd98a}
   .link{font-size:12px;color:#8b95ff;background:none;border:0;cursor:pointer;padding:6px 0;min-height:36px}
+  .detail{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .detail>summary{font-size:12px;color:#8b95ff;cursor:pointer;list-style:none;padding:4px 0;min-height:32px}
+  .detail>summary::-webkit-details-marker{display:none}
+  .detail>summary::before{content:'▸ ';font-size:10px}
+  .detail[open]>summary::before{content:'▾ '}
+  .d-row{display:flex;gap:10px;font-size:12px;line-height:1.7;color:#c8cddb;margin-top:5px}
+  .d-label{flex:0 0 62px;color:var(--muted);font-size:11px}
+  .d-row i{font-style:normal;display:inline-block;margin:0 6px 4px 0;padding:1px 6px;border-radius:6px;font-size:11px;background:rgba(255,255,255,.05)}
+  .d-row i.pos{color:#7ee2b0;background:rgba(74,222,128,.1)}
+  .d-row i.neg{color:#ff9b9b;background:rgba(239,75,75,.1)}
+  .d-row i.cata{color:#ffd98a;background:rgba(245,196,81,.1)}
   .empty{color:var(--muted);font-size:13px;padding:14px 0}
   .footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 14px 8px;line-height:1.7}
   .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(13,17,23,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1005,7 +1016,7 @@ window.APP_VERSION = '4.9.2';
     HK: [['09988','阿里'],['00700','腾讯'],['03690','美团'],['01810','小米']],
     US: [['AAPL','苹果'],['NVDA','英伟达'],['TSLA','特斯拉'],['MSFT','微软']]
   };
-  var SYSTEM = '你是量化选股排序助手。依据输入 JSON 的数字特征给出 0-100 打分、不超过 60 字的理由、风险与数据缺口，并可直接给出排序倾向；不要编造输入里没有的数据。顶层必须是 {"picks":[{"symbol":"...","score":0-100数字,"confidence":"low|medium|high","thesis":"不超过60字","risks":[],"data_gaps":[]}],"summary":"..."}。picks 必须覆盖输入全部 symbol，只输出这个 JSON 对象。';
+  var SYSTEM = '你是A股量化研究助手。依据输入 JSON 的数字特征，为每只候选拆解趋势、量能、动量、位置、估值与催化因素，给出 0-100 打分和明确研判倾向；不要编造输入里没有的数据，缺失写进 data_gaps。顶层必须是 {"picks":[{"symbol":"...","score":0-100数字,"confidence":"low|medium|high","thesis":"一句话核心看点80字内","trend":"均线结构与趋势阶段60字内","volume":"量能与换手解读60字内","momentum":"RSI与涨跌幅动量解读60字内","position":"相对20日区间与均线位置60字内","valuation":"PE/PB口径判断，无数据写未提供","strengths":[],"weaknesses":[],"catalysts":[],"risks":[],"support":数字或null,"resistance":数字或null,"horizon":"短线|波段|中线","action":"关注|观察|暂缓","watch":"接下来盯什么信号","data_gaps":[]}],"summary":"..."}。strengths/weaknesses 各 1-3 条且引用具体数值；catalysts 无则空数组；picks 必须覆盖输入全部 symbol，只输出这个 JSON 对象。';
   var FORBIDDEN = ['买入价','目标价','止损价','仓位','建议买入','建议卖出','必涨','稳赚'];
   var state = { market: 'CN', busy: false };
   var $ = function (id) { return document.getElementById(id); };
@@ -1024,7 +1035,7 @@ window.APP_VERSION = '4.9.2';
         var input = $('symbols');
         var list = input.value.split(/[,，\s]+/).filter(Boolean);
         if (list.indexOf(item[0]) < 0) list.push(item[0]);
-        input.value = list.slice(0, 30).join(',');
+        input.value = list.slice(0, 120).join(',');
       };
       box.appendChild(btn);
     });
@@ -1113,13 +1124,28 @@ window.APP_VERSION = '4.9.2';
       var gaps = Array.isArray(item.data_gaps) ? item.data_gaps.map(String) : [];
       var confidence = String((item && item.confidence) || 'medium').toLowerCase();
       if (['low', 'medium', 'high'].indexOf(confidence) < 0) confidence = 'medium';
+      function txt(key, cap) { return String((item && item[key]) || '').slice(0, cap || 200); }
+      function arr(key) {
+        return Array.isArray(item && item[key]) ? item[key].map(function (x) { return String(x).slice(0, 160); }).slice(0, 4) : [];
+      }
+      function lv(key) {
+        var v = Number(item && item[key]);
+        return isFinite(v) && item[key] !== null && item[key] !== '' ? Math.round(v * 100) / 100 : null;
+      }
       picks.push({
         symbol: symbol, ai_score: Math.max(0, Math.min(100, Math.round(score))),
         rule_score: 0, final_score: Math.max(0, Math.min(100, Math.round(score))),
         confidence: confidence,
-        thesis: thesis.slice(0, 120),
+        thesis: thesis.slice(0, 200),
         risks: Array.isArray(item.risks) ? item.risks.map(String).slice(0, 5) : [],
         data_gaps: gaps.slice(0, 5),
+        detail: {
+          trend: txt('trend'), volume: txt('volume'), momentum: txt('momentum'),
+          position: txt('position'), valuation: txt('valuation'),
+          strengths: arr('strengths'), weaknesses: arr('weaknesses'), catalysts: arr('catalysts'),
+          support: lv('support'), resistance: lv('resistance'),
+          horizon: txt('horizon', 12), action: txt('action', 12), watch: txt('watch', 160)
+        },
         observation_only: false,
         compliance_warning: false
       });
@@ -1141,7 +1167,7 @@ window.APP_VERSION = '4.9.2';
       timeout: 120000, retries: 0,
       init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: model, stream: false, format: 'json', messages: messages,
-          options: { num_predict: 1500, temperature: 0.2 } }) }
+          options: { num_predict: 3000, temperature: 0.2 } }) }
     }).then(function (data) {
       return { text: (data.message && data.message.content) || '', model: model };
     });
@@ -1207,7 +1233,7 @@ window.APP_VERSION = '4.9.2';
     var body = { symbols: symbols, market: state.market, provider: $('provider').value,
                  ai_weight: aiWeight() };
     return window.AST.fetchJSON('/api/ai/pick', {
-      timeout: 180000, retries: 0,
+      timeout: 600000, retries: 0,
       init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(body) }
     });
@@ -1254,11 +1280,44 @@ window.APP_VERSION = '4.9.2';
       tags += '<span class="tag">置信 ' + esc(p.confidence) + '</span>';
       (p.risks || []).forEach(function (r) { tags += '<span class="tag risk">' + esc(r) + '</span>'; });
       (p.data_gaps || []).forEach(function (g) { tags += '<span class="tag gap">' + esc(g) + '</span>'; });
+
+      var d = p.detail || {};
+      function row(label, value) {
+        if (!value) return '';
+        return '<div class="d-row"><span class="d-label">' + label + '</span><span>' + esc(value) + '</span></div>';
+      }
+      function list(label, arr, cls) {
+        if (!arr || !arr.length) return '';
+        return '<div class="d-row"><span class="d-label">' + label + '</span><span>' +
+          arr.map(function (x) { return '<i class="' + (cls || '') + '">' + esc(x) + '</i>'; }).join('') +
+          '</span></div>';
+      }
+      var levels = '';
+      if (d.support != null || d.resistance != null) {
+        levels = '<div class="d-row"><span class="d-label">支撑 / 压力</span><span>' +
+          (d.support != null ? esc(d.support) : '—') + ' / ' +
+          (d.resistance != null ? esc(d.resistance) : '—') + '</span></div>';
+      }
+      var head = [d.horizon, d.action].filter(Boolean).map(esc).join(' · ');
+      var detailHtml = row('趋势', d.trend) + row('量能', d.volume) +
+        row('动量', d.momentum) + row('位置', d.position) +
+        row('估值', d.valuation) + levels +
+        list('优势', d.strengths, 'pos') + list('不足', d.weaknesses, 'neg') +
+        list('催化', d.catalysts, 'cata') + row('盯什么', d.watch);
+      var detailBlock = detailHtml
+        ? '<details class="detail"><summary>详细研判' + (head ? ' · ' + head : '') + '</summary>' + detailHtml + '</details>'
+        : '';
+
       card.innerHTML =
         '<div class="pick-top"><div><div class="pick-name">' + (idx + 1) + '. ' + esc(p.symbol) +
-        '</div><div class="pick-sub">规则 ' + esc(p.rule_score) + ' · AI ' + esc(p.ai_score) + '</div></div>' +
+        (p.name ? ' ' + esc(p.name) : '') +
+        '</div><div class="pick-sub">规则 ' + esc(p.rule_score) + ' · AI ' + esc(p.ai_score) +
+        (p.close != null ? ' · 价 ' + esc(p.close) : '') +
+        (p.change_pct != null ? ' (' + (Number(p.change_pct) >= 0 ? '+' : '') + esc(p.change_pct) + '%)' : '') +
+        '</div></div>' +
         '<div class="pick-score">' + esc(p.final_score) + '</div></div>' +
         '<div class="thesis">' + esc(p.thesis || '模型未给出解释') + '</div>' +
+        detailBlock +
         '<div class="tags">' + tags + '</div>' +
         '<button type="button" class="link" data-symbol="' + esc(p.symbol) + '">查看实时行情 →</button>';
       card.querySelector('button').onclick = function () {
@@ -1270,12 +1329,12 @@ window.APP_VERSION = '4.9.2';
 
   function run() {
     if (state.busy) return;
-    var symbols = $('symbols').value.split(/[,，\s]+/).filter(Boolean).slice(0, 30);
+    var symbols = $('symbols').value.split(/[,，\s]+/).filter(Boolean).slice(0, 120);
     if (!symbols.length) { window.AST.showToast('请先输入股票代码', 'error'); return; }
     state.busy = true;
     $('run').disabled = true;
     $('run').textContent = '研判中…';
-    setStatus('正在提交候选…');
+    setStatus('正在提交候选…本地模型每批约 20-40 秒，30 只约 3 分钟，请勿关闭页面。');
     var task = $('transport').value === 'local' ? runLocal(symbols) : runDirect(symbols);
     task.then(function (result) {
       renderResult(result || {});
