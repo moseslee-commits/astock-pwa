@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.9.1';</script>
+<script>window.APP_VERSION = '4.9.2';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
@@ -143,6 +143,7 @@
   }
   .titlebar-btn:hover { background: var(--bg-ter); color: var(--text); }
   .titlebar-btn.close:hover { background: var(--up); color: #fff; }
+  body.window-dragging, body.window-dragging * { cursor: move !important; user-select: none !important; }
 
   /* 主体 */
   .main-container { display: flex; flex: 1; overflow: hidden; }
@@ -1200,7 +1201,7 @@
   <div class="titlebar-left">
     <div class="app-logo">A</div>
     <span class="app-title">A股智能选股系统</span>
-    <span class="app-version"><span data-app-version>v4.9.1</span> Pro</span><span id="apiStatus" style="font-size:10px;color:#666;margin-left:8px">检测中...</span>
+    <span class="app-version"><span data-app-version>v4.9.2</span> Pro</span><span id="apiStatus" style="font-size:10px;color:#666;margin-left:8px">检测中...</span>
   </div>
   <div class="titlebar-right">
     <button class="titlebar-btn" onclick="minimizeWindow()" title="最小化">─</button>
@@ -1431,7 +1432,7 @@
         <div class="about-info">
           <div class="about-info-item">
             <div class="about-info-label">版本</div>
-            <div class="about-info-value"><span data-app-version>v4.9.1</span> Pro</div>
+            <div class="about-info-value"><span data-app-version>v4.9.2</span> Pro</div>
           </div>
           <div class="about-info-item">
             <div class="about-info-label">股票池</div>
@@ -1661,50 +1662,88 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   window.addEventListener('pywebviewready', checkApi);
 
-  var isDragging = false;
-  var startX = 0, startY = 0;
-  var lastMoveTime = 0;
-
   var titlebar = document.querySelector('.titlebar');
-  if (titlebar) {
-    titlebar.addEventListener('mousedown', function(e) {
-      if (e.target.closest('.titlebar-btn') || e.target.closest('.titlebar-right')) return;
-      isDragging = true;
-      startX = e.clientX;
-      startY = e.clientY;
-      e.preventDefault();
-    });
-    titlebar.addEventListener('dblclick', function(e) {
-      if (e.target.closest('.titlebar-btn') || e.target.closest('.titlebar-right')) return;
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_maximize) {
-        window.pywebview.api.toggle_maximize();
-      }
-    });
+  var dragState = null;
+
+  function isPywebview() {
+    return !!(window.pywebview && window.pywebview.api && window.pywebview.api.move_window);
   }
 
+  // 窗口缩放系数：CSS 像素 -> 物理像素（150% 缩放时为 1.5）
+  function winScale() {
+    return window.devicePixelRatio || 1;
+  }
+
+  function flushDrag() {
+    if (!dragState) return;
+    dragState.raf = 0;
+    var dx = dragState.pendingX;
+    var dy = dragState.pendingY;
+    dragState.pendingX = 0;
+    dragState.pendingY = 0;
+    if (!dx && !dy) return;
+    if (!isPywebview()) return;
+    // 单帧位移过大视为异常（例如窗口拖动时的坐标抖动），直接丢弃
+    if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+    var s = winScale();
+    window.pywebview.api.move_window(Math.round(dx * s), Math.round(dy * s));
+  }
+
+  function endDrag() {
+    if (!dragState) return;
+    dragState = null;
+    document.body.classList.remove('window-dragging');
+  }
+
+  // 用屏幕坐标计算增量：鼠标相对窗口的位置始终跟随，不会像"累计位移"那样越拖越快
   document.addEventListener('mousemove', function(e) {
-    if (!isDragging) return;
-    var dx = e.clientX - startX;
-    var dy = e.clientY - startY;
-    var now = Date.now();
-    if (now - lastMoveTime > 16) {
-      lastMoveTime = now;
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.move_window) {
-        window.pywebview.api.move_window(dx, dy);
-      }
-    }
+    if (!dragState) return;
+    var dx = e.screenX - dragState.lastSX;
+    var dy = e.screenY - dragState.lastSY;
+    if (!dx && !dy) return;
+    dragState.lastSX = e.screenX;
+    dragState.lastSY = e.screenY;
+    dragState.pendingX += dx;
+    dragState.pendingY += dy;
+    if (!dragState.raf) dragState.raf = requestAnimationFrame(flushDrag);
   });
 
   document.addEventListener('mouseup', function() {
-    isDragging = false;
+    if (dragState && (dragState.pendingX || dragState.pendingY)) flushDrag();
+    endDrag();
   });
+  window.addEventListener('blur', endDrag);
+
+  if (titlebar) {
+    titlebar.addEventListener('mousedown', function(e) {
+      if (e.button !== 0) return;
+      if (e.target.closest('.titlebar-btn') || e.target.closest('.titlebar-right')) return;
+      if (!isPywebview()) return;
+      e.preventDefault();
+      dragState = {
+        lastSX: e.screenX,
+        lastSY: e.screenY,
+        pendingX: 0,
+        pendingY: 0,
+        raf: 0
+      };
+      document.body.classList.add('window-dragging');
+    });
+    titlebar.addEventListener('dblclick', function(e) {
+      if (e.target.closest('.titlebar-btn') || e.target.closest('.titlebar-right')) return;
+      if (!isPywebview()) return;
+      var api = window.pywebview.api;
+      var fn = api.toggle_maximize || api.toggle_fullscreen;
+      if (fn) fn.call(api);
+    });
+  }
 });
 
 // ========== Toast提示 ==========
 </script>
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px 20px;line-height:1.7">
-  v4.9.1 · © 2026 Moses 版权所有<br>
+  v4.9.2 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 
