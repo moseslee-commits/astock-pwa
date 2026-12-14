@@ -910,7 +910,7 @@
 <body>
 <div class="head">
   <h1>🤖 AI 智能研判</h1>
-  <span class="badge header-badge">v4.9.1</span>
+  <span class="badge header-badge">v4.9.2</span>
 </div>
 
 <div class="wrap">
@@ -921,7 +921,7 @@
       <button class="tab" data-market="HK">港股</button>
       <button class="tab" data-market="US">美股</button>
     </div>
-    <label for="symbols">代码（逗号分隔，最多 30 只）</label>
+    <label for="symbols">代码（逗号分隔，最多 120 只）</label>
     <input id="symbols" value="600519,000001,300750" autocomplete="off" spellcheck="false">
     <div class="chips" id="quick"></div>
     <div class="row">
@@ -942,6 +942,10 @@
           <option value="openai-direct">浏览器直连在线 API</option>
         </select>
       </div>
+    </div>
+    <div>
+      <label for="aiWeight">AI 权重 <span id="aiWeightVal">60%</span>（其余为规则分）</label>
+      <input id="aiWeight" type="range" min="0" max="100" step="5" value="60">
     </div>
     <div id="directSettings" style="display:none">
       <label for="ollamaUrl">Ollama 地址</label>
@@ -969,9 +973,9 @@
   </div>
 
   <div class="card">
-    <h2>使用约束</h2>
-    <p class="hint">AI 只能依据特征层给出的数值打分，不得编造数据、不得输出买入价/目标价/仓位。所有输出经过符号与 Schema 校验，失败自动重试一次，再失败降级为规则分。</p>
-    <p class="warn" id="rankingNote">有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。</p>
+    <h2>研判模式</h2>
+    <p class="hint" id="modeNote">已解锁：AI 直接给出打分、理由和排序倾向，系统不再裁剪措辞、不把结果降级为「仅观察」，也不限定只做解释。是否采纳、买哪只、买多少由你自己决定。</p>
+    <p class="warn" id="rankingNote">已解锁：AI 分数参与最终排序权重，最终选择权在你。</p>
   </div>
 
   <div class="footer">
@@ -990,7 +994,7 @@
   <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
 </div>
 <script>
-window.APP_VERSION = '4.9.1';
+window.APP_VERSION = '4.9.2';
 </script>
 <script>
 (function () {
@@ -1001,7 +1005,7 @@ window.APP_VERSION = '4.9.1';
     HK: [['09988','阿里'],['00700','腾讯'],['03690','美团'],['01810','小米']],
     US: [['AAPL','苹果'],['NVDA','英伟达'],['TSLA','特斯拉'],['MSFT','微软']]
   };
-  var SYSTEM = '你是量化选股排序助手。只依据输入 JSON 的数字特征，不得编造数据、不得输出买入价/目标价/仓位、不得预测未来价格。顶层必须是 {"picks":[{"symbol":"...","score":0-100数字,"confidence":"medium","thesis":"不超过60字","risks":[],"data_gaps":[]}],"summary":"..."}。picks 必须覆盖输入全部 symbol，只输出这个 JSON 对象。';
+  var SYSTEM = '你是量化选股排序助手。依据输入 JSON 的数字特征给出 0-100 打分、不超过 60 字的理由、风险与数据缺口，并可直接给出排序倾向；不要编造输入里没有的数据。顶层必须是 {"picks":[{"symbol":"...","score":0-100数字,"confidence":"low|medium|high","thesis":"不超过60字","risks":[],"data_gaps":[]}],"summary":"..."}。picks 必须覆盖输入全部 symbol，只输出这个 JSON 对象。';
   var FORBIDDEN = ['买入价','目标价','止损价','仓位','建议买入','建议卖出','必涨','稳赚'];
   var state = { market: 'CN', busy: false };
   var $ = function (id) { return document.getElementById(id); };
@@ -1106,27 +1110,27 @@ window.APP_VERSION = '4.9.1';
       if (allowed.indexOf(symbol) < 0 || seen[symbol] || !isFinite(score)) return;
       seen[symbol] = 1;
       var thesis = String((item && item.thesis) || '');
-      var cleaned = cleanText(thesis);
       var gaps = Array.isArray(item.data_gaps) ? item.data_gaps.map(String) : [];
-      var confidence = String((item && item.confidence) || 'low').toLowerCase();
+      var confidence = String((item && item.confidence) || 'medium').toLowerCase();
+      if (['low', 'medium', 'high'].indexOf(confidence) < 0) confidence = 'medium';
       picks.push({
         symbol: symbol, ai_score: Math.max(0, Math.min(100, Math.round(score))),
         rule_score: 0, final_score: Math.max(0, Math.min(100, Math.round(score))),
-        confidence: ['low','medium','high'].indexOf(confidence) >= 0 ? confidence : 'low',
-        thesis: cleaned.slice(0, 120),
+        confidence: confidence,
+        thesis: thesis.slice(0, 120),
         risks: Array.isArray(item.risks) ? item.risks.map(String).slice(0, 5) : [],
         data_gaps: gaps.slice(0, 5),
-        observation_only: confidence !== 'high' || gaps.length >= 3,
-        compliance_warning: cleaned !== thesis.trim()
+        observation_only: false,
+        compliance_warning: false
       });
     });
     picks.sort(function (a, b) { return b.ai_score - a.ai_score; });
     return {
       ok: picks.length > 0, source: 'direct', model: model, picks: picks,
       degraded: false, attempts: 1, errors: picks.length ? [] : ['模型输出没有合法候选'],
-      compliance_warnings: [], summary: cleanText((obj && obj.summary) || ''),
-      as_of: '', market: state.market, ranking_allowed: false,
-      validation_verdict: 'explanation_only'
+      compliance_warnings: [], summary: String((obj && obj.summary) || '').slice(0, 400),
+      as_of: '', market: state.market, ranking_allowed: true,
+      validation_verdict: 'unlocked', unlocked: true
     };
   }
 
@@ -1192,8 +1196,16 @@ window.APP_VERSION = '4.9.1';
     });
   }
 
+  function aiWeight() {
+    var v = Number($('aiWeight').value);
+    if (!isFinite(v)) v = 60;
+    v = Math.max(0, Math.min(100, v));
+    return Math.round(v) / 100;
+  }
+
   function runLocal(symbols) {
-    var body = { symbols: symbols, market: state.market, provider: $('provider').value };
+    var body = { symbols: symbols, market: state.market, provider: $('provider').value,
+                 ai_weight: aiWeight() };
     return window.AST.fetchJSON('/api/ai/pick', {
       timeout: 180000, retries: 0,
       init: { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1209,7 +1221,8 @@ window.APP_VERSION = '4.9.1';
       ['模型', result.model || '-'],
       ['数据时点', result.as_of || '-'],
       ['降级', result.degraded ? '是' : '否'],
-      ['验证', result.validation_verdict || result.ranking_allowed ? (result.validation_verdict || '已验证') : '仅解释']
+      ['模式', result.unlocked ? '已解锁' : '受约束'],
+      ['排序', result.ranking_allowed ? 'AI 计入权重' : 'AI 仅解释']
     ].forEach(function (pair) {
       var span = document.createElement('span');
       span.className = 'pill';
@@ -1218,12 +1231,17 @@ window.APP_VERSION = '4.9.1';
     });
     var allowed = !!result.ranking_allowed;
     $('rankingNote').textContent = allowed
-      ? '有效性验证已达标：AI 可参与排序权重，仍不替代风险判断。'
-      : '有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。';
+      ? '已解锁：AI 分数参与最终排序权重，最终选择权在你。'
+      : '当前为受约束模式：AI 仅提供解释，不参与排序权重。';
 
     var box = $('result');
     box.innerHTML = '';
-    var picks = (result.picks || []).filter(function (p) { return !p.observation_only; });
+    var picks = (result.picks || []).slice().sort(function (a, b) {
+      var ao = a.observation_only ? 1 : 0;
+      var bo = b.observation_only ? 1 : 0;
+      if (ao !== bo) return ao - bo;
+      return (Number(b.final_score) || 0) - (Number(a.final_score) || 0);
+    });
     if (!picks.length) {
       box.innerHTML = '<div class="empty">' + esc((result.errors || []).join('；') || '本次没有可用结果') + '</div>';
       return;
@@ -1232,6 +1250,7 @@ window.APP_VERSION = '4.9.1';
       var card = document.createElement('div');
       card.className = 'pick';
       var tags = '';
+      if (p.observation_only) tags += '<span class="tag gap">仅观察</span>';
       tags += '<span class="tag">置信 ' + esc(p.confidence) + '</span>';
       (p.risks || []).forEach(function (r) { tags += '<span class="tag risk">' + esc(r) + '</span>'; });
       (p.data_gaps || []).forEach(function (g) { tags += '<span class="tag gap">' + esc(g) + '</span>'; });
@@ -1260,7 +1279,10 @@ window.APP_VERSION = '4.9.1';
     var task = $('transport').value === 'local' ? runLocal(symbols) : runDirect(symbols);
     task.then(function (result) {
       renderResult(result || {});
-      setStatus('完成：' + ((result && result.picks) || []).length + ' 条解释结果。');
+      var list = (result && result.picks) || [];
+      var obs = list.filter(function (p) { return p.observation_only; }).length;
+      setStatus('完成：' + list.length + ' 条解释结果' +
+        (obs ? '（其中 ' + obs + ' 条仅观察，因子不足）' : '') + '。');
     }).catch(function (err) {
       var msg = (err && err.message) || String(err);
       setStatus('研判失败：' + msg);
@@ -1293,16 +1315,26 @@ window.APP_VERSION = '4.9.1';
     $('apiKey').onchange = function () {
       window.AST.storage.set('astock_ai_api_key', $('apiKey').value.trim());
     };
+    var savedWeight = Number(window.AST.storage.get('astock_ai_weight', '60'));
+    if (isFinite(savedWeight) && savedWeight >= 0 && savedWeight <= 100) {
+      $('aiWeight').value = String(savedWeight);
+    }
+    $('aiWeightVal').textContent = $('aiWeight').value + '%';
+    $('aiWeight').oninput = function () {
+      $('aiWeightVal').textContent = $('aiWeight').value + '%';
+      window.AST.storage.set('astock_ai_weight', $('aiWeight').value);
+    };
     window.AST.localApiAvailable().then(function (ok) {
       if (!ok) { setStatus('直连数据源模式 · 无本地 AI 服务（托管页面）'); return null; }
       return window.AST.fetchJSON('/api/ai/status', { timeout: 2500, retries: 0 });
     }).then(function (status) {
       if (!status) return;
       setStatus('本地服务可用 · ' + (status.model || '模型未配置') +
-        ' · Ollama ' + (status.ollama_available ? '在线' : '离线'));
+        ' · Ollama ' + (status.ollama_available ? '在线' : '离线') +
+        (status.unlocked ? ' · 已解锁研判' : ''));
       $('rankingNote').textContent = status.ranking_allowed
-        ? '有效性验证已达标：AI 可参与排序权重，仍不替代风险判断。'
-        : '有效性验证未达标：AI 当前仅提供解释，不参与自动排序权重。';
+        ? '已解锁：AI 分数参与最终排序权重，最终选择权在你。'
+        : '当前为受约束模式：AI 仅提供解释，不参与排序权重。';
     }).catch(function () {
       setStatus('未检测到本地服务：可用「浏览器直连 Ollama」或先运行 python server.py。');
     });
