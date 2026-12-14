@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<link rel="icon" type="image/png" href="./icons/icon-192.png"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>衡极论 v5 · 全市场检验（产品内版）</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#0a0e13;color:#e6edf6;font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+ -webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+header.top{border-bottom:1px solid #1f2937;padding-bottom:20px;margin-bottom:26px}
+.eyebrow{font-size:11.5px;letter-spacing:.20em;color:#7c8aa0;text-transform:uppercase}
+h1{font-size:26px;margin:10px 0 8px;line-height:1.35;font-weight:700}
+h1 em{font-style:normal;color:#c4b5fd}
+.sub{color:#8b98ab;font-size:13px}
+.meta{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:11.5px;padding:3px 9px;border:1px solid #22303f;border-radius:3px;
+ color:#9fb0c6;background:#0f1620}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:24px 0 8px}
+.kpi{background:#111823;border:1px solid #1f2937;border-radius:4px;padding:14px 16px}
+.kpi .k{font-size:11.5px;color:#7c8aa0;letter-spacing:.06em}
+.kpi .v{font-size:24px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:11.5px;color:#8b98ab;margin-top:4px}
+.kpi.warn{border-color:#4a2222;background:#150e10}
+.kpi.good{border-color:#1e3a24;background:#0d1510}
+.hero{background:linear-gradient(180deg,#141b26,#0f1620);border:1px solid #22303f;
+ border-left:3px solid #c4b5fd;border-radius:4px;padding:18px 20px;margin:22px 0 8px}
+.hero .t{font-size:15px;font-weight:700;color:#d8ccff;margin-bottom:8px}
+.hero b{color:#fff}
+section{margin:38px 0 0}
+h2{font-size:19px;margin:0 0 4px;font-weight:700;display:flex;align-items:baseline;gap:10px}
+h2 .no{font-size:11.5px;color:#c4b5fd;letter-spacing:.12em;font-weight:600;
+ border:1px solid #3b3350;background:#171325;padding:2px 8px;border-radius:3px}
+h3{font-size:15px;margin:22px 0 8px;color:#cfd9e8;font-weight:600}
+.lead{color:#93a2b7;font-size:13px;margin:6px 0 14px}
+p{margin:9px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:12px 0 6px;
+ font-variant-numeric:tabular-nums;background:#0f1620}
+th,td{padding:7px 9px;border-bottom:1px solid #1a2432;text-align:right;white-space:nowrap}
+th{background:#141c28;color:#9fb0c6;font-weight:600;font-size:11.5px;
+ letter-spacing:.03em;border-bottom:1px solid #263241}
+td.l,th.l{text-align:left}
+tbody tr:hover{background:#121b27}
+.up{color:#ff4d4f}.down{color:#52c41a}.flat{color:#8b93a7}
+.purple{color:#c4b5fd}.amber{color:#f5c451}
+.scroll{overflow-x:auto;border:1px solid #1f2937;border-radius:4px;margin:12px 0}
+.scroll table{margin:0;min-width:640px}
+.scroll table th,.scroll table td{white-space:normal;word-break:break-word;vertical-align:top}
+.note{font-size:12px;color:#7f8ea4;border-left:2px solid #2a3a4d;padding:2px 0 2px 12px;margin:12px 0}
+.warnbox{border-left:3px solid #f5c451;background:#171309;padding:12px 16px;margin:16px 0;
+ border-radius:0 4px 4px 0;font-size:13px}
+.warnbox b{color:#ffd98a}
+.okbox{border-left:3px solid #52c41a;background:#0d1510;padding:12px 16px;margin:16px 0;
+ border-radius:0 4px 4px 0;font-size:13px}
+.badbox{border-left:3px solid #ff7875;background:#160d0d;padding:12px 16px;margin:16px 0;
+ border-radius:0 4px 4px 0;font-size:13px}
+.card{background:#111823;border:1px solid #1f2937;border-radius:4px;padding:14px 16px;margin:12px 0}
+.card .h{font-size:12px;color:#c4b5fd;font-weight:600;margin-bottom:8px;letter-spacing:.05em}
+ul,ol{margin:8px 0 8px 20px;padding:0}
+li{margin:5px 0;color:#c8d3e2}
+li b{color:#fff}
+code{background:#161e2b;padding:1px 5px;border-radius:3px;font-size:12px;color:#c4b5fd;
+ word-break:break-all;
+ font-family:Consolas,"Courier New",monospace}
+.foot{margin-top:48px;border-top:1px solid #1f2937;padding-top:18px;color:#6f7d92;font-size:12px}
+.foot a{color:#8fa6c4;text-decoration:none}
+.bars{margin:14px 0}
+.bar-row{display:grid;grid-template-columns:88px 1fr 168px;gap:10px;align-items:center;margin:7px 0;font-size:12px}
+.bar-track{position:relative;height:20px;background:#0f1620;border:1px solid #1f2937;border-radius:3px;overflow:hidden}
+.bar-mid{position:absolute;left:18%;top:0;bottom:0;width:1px;background:#3a4b60}
+.bar-fill{position:absolute;top:2px;bottom:2px;border-radius:2px}
+.bar-ci{position:absolute;top:9px;height:2px;background:#7c8aa0;opacity:.55}
+.bar-val{color:#9fb0c6;font-variant-numeric:tabular-nums;text-align:right;font-size:11.5px}
+@media(max-width:760px){
+ h1{font-size:20px}.wrap{padding:18px 12px 44px}
+ th,td{padding:6px 7px;font-size:11.5px}
+ .scroll table{min-width:560px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kpi{padding:11px 12px}
+ .kpi .v{font-size:20px}
+ .bar-row{grid-template-columns:64px 1fr;gap:6px}
+ .bar-val{display:none}
+}
+</style></head><body><div class="wrap">
+
+<header class="top">
+  <div class="eyebrow">Research Note · Version 4.9.1</div>
+  <h1>衡极论 v5：<em>全市场检验</em>与适用域收窄</h1>
+  <div class="sub">2,549 只 A 股 · 124.4 万行日频面板 · 行业×日期固定效应 · 150 次日期块自助 · 预注册口径</div>
+  <div class="meta">
+    <span class="tag">结论先行</span>
+    <span class="tag">不主张可交易 alpha</span>
+    <span class="tag">锁箱 2027-01-01 — 2027-06-30</span>
+    <span class="tag">产品落地：市值闸门 + 剔除 ST</span>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="t">一句话结论</div>
+  <p>在<b>市值前约 1,500 只、非 ST、连续竞价</b>的样本里，双力交互项（T×R）的方向为正、量级约 <b>+0.00025</b>；一旦把池子扩张到全市场，符号变负、且 100% 的自助样本为负。<br>
+  差异来自<b>标的池组成</b>而不是代码——同一份脚本只换股票池，就能把 <b>−0.00009</b> 复现成 <b>+0.00033</b>。全市场的负号是<b>微盘与 ST 的数据失真</b>造成的，不是理论被推翻，也不是理论被推广。</p>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="k">样本股票</div><div class="v">2,549</div><div class="n">49 个行业 · 2,826 只已缓存</div></div>
+  <div class="kpi"><div class="k">面板行数</div><div class="v">124.4<span style="font-size:13px"> 万</span></div><div class="n">1,243,602 行 · 27,078 格</div></div>
+  <div class="kpi warn"><div class="k">全市场 M4</div><div class="v">−0.00009</div><div class="n">[−0.00022, −0.00002] · 100% 为负</div></div>
+  <div class="kpi good"><div class="k">清洗后 M4</div><div class="v">+0.00018</div><div class="n">[−0.00006, +0.00046] · 6% 为负</div></div>
+  <div class="kpi good"><div class="k">市值前 1,500</div><div class="v">+0.00025</div><div class="n">[+0.00002, +0.00056] · 2.5% 为负</div></div>
+</div>
+
+<section>
+  <h2><span class="no">01</span>检验设计：先把话说死，再看数据</h2>
+  <p class="lead">v5 的全部口径在跑数之前写进 <code>prereg_v5.md</code>，sha256 <code>efb3b96f…0c3521</code>，跑数后不再改动判定标准。</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">项目</th><th class="l">设定</th></tr></thead>
+    <tbody>
+      <tr><td class="l">样本</td><td class="l">A 股全市场 2,549 只（49 行业），日频前复权，640 根 K 线窗口</td></tr>
+      <tr><td class="l">被解释变量</td><td class="l">次日收益 y（%）</td></tr>
+      <tr><td class="l">核心解释变量</td><td class="l">T = 趋势力（均线偏离合成）、R = 反作用力（超买超卖合成）、M4 = T×R 交互项</td></tr>
+      <tr><td class="l">固定效应</td><td class="l">行业 × 日期双向固定效应（同日同行业内部比较，吸收大盘与板块）</td></tr>
+      <tr><td class="l">推断</td><td class="l">日期块自助 150 次（按交易日整块重抽，保留横截面相关性）</td></tr>
+      <tr><td class="l">判定</td><td class="l">预注册：M4 的 95% CI 下界 &gt; 0 才算通过</td></tr>
+      <tr><td class="l">锁箱</td><td class="l">2027-01-01 — 2027-06-30 封存，2027-07-01 开箱</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="no">02</span>主结果：预注册判定未通过</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">规格</th><th>系数</th><th>95% CI</th><th>自助为负占比</th><th class="l">判定</th></tr></thead>
+    <tbody>
+      <tr><td class="l">M1 单力（趋势）</td><td>−0.00008</td><td>[−0.00021, 0.00000]</td><td>—</td><td class="l flat">不显著</td></tr>
+      <tr><td class="l">M2 单力（反作用）</td><td>−0.00012</td><td>[−0.00021, −0.00004]</td><td>—</td><td class="l flat">方向为负</td></tr>
+      <tr><td class="l"><b>M4 交互项（主检验）</b></td><td class="amber">−0.00009</td><td>[−0.00022, −0.00002]</td><td>100%</td><td class="l up">未通过</td></tr>
+      <tr><td class="l">M4 · 剔除「其它行业 / 次新股」</td><td>−0.00009</td><td>[−0.00020, −0.00003]</td><td>—</td><td class="l up">未通过</td></tr>
+      <tr><td class="l">M4 · 仅 379 只扩展池（同代码复现）</td><td class="down">+0.00033</td><td>[+0.00008, +0.00056]</td><td>—</td><td class="l down">通过</td></tr>
+    </tbody>
+  </table></div>
+  <div class="badbox"><b>先排除「代码变了」。</b>用同一份 <code>pcs_v5_fullmarket.py</code>，只把标的池换回 v4.1 的 <code>universe_expand.json</code>、自助降到 60 次，得到 +0.00033 [0.00008, 0.00056]，与 v4.1 存档逐位一致。所以差异来自<b>池子</b>，不是实现。</div>
+</section>
+
+<section>
+  <h2><span class="no">03</span>负号从哪来：微盘与 ST 的数据失真</h2>
+  <p class="lead">三步定位。第一步看二阶矩，第二步看单票极值，第三步看名称带 ST 的样本。</p>
+  <ul>
+    <li><b>二阶矩差 100 倍：</b>市值最低 20% 组的 T×R 二阶矩为 <b>2,758.7</b>，其余四组只有 <b>20–33</b>。为负的系数主要由此产生。</li>
+    <li><b>单票极值：</b>全样本 |T| 最高 <b>520</b>、|T×R| 最高 <b>12,439</b>，来自停牌复牌、重组、连续涨跌停造成的价格跳空。</li>
+    <li><b>ST / 退市风险股：</b>2,549 只里有 <b>214 只</b>名称带 ST 或「退」，涨跌停制度与流动性都与正常股不同。</li>
+  </ul>
+  <p>剔除这 214 只、并剔除 |T|&gt;10、|R|&gt;10、|y|&gt;50% 的 <b>10.1 万行（8.1%）</b>之后，全市场 M4 变为 <b class="down">+0.00018</b> [−0.00006, +0.00046]，为负占比从 100% 降到 <b>6%</b>。</p>
+  <p class="note">注意：对收益做日期内 0.5%/99.5% 缩尾后，全市场仍是 −0.00010 [−0.00020, −0.00001]。说明负号不是「几个极端值」造成的，而是<b>整组微盘样本的分布形状</b>不同——缩尾压不住，只有剔除样本才消失。</p>
+</section>
+
+<section>
+  <h2><span class="no">04</span>市值切分：没有单调梯度，只有一条门槛</h2>
+  <p class="lead">清洗后按总市值五分位，Q1 最小、Q5 最大。只有 Q3 显著，且 Q1 与 Q5 都接近零——所以不能用「市值越大效应越强」来解释。</p>
+  <div class="bars">
+    <div class="bar-row"><div>Q1 最小</div><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="left:18%;width:2.6%;background:#7c8aa0"></div></div><div class="bar-val">+0.00003 [−0.00024, 0.00029]</div></div>
+    <div class="bar-row"><div>Q2</div><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="left:18%;width:12.9%;background:#6ea8d8"></div></div><div class="bar-val">+0.00015 [−0.00009, 0.00035]</div></div>
+    <div class="bar-row"><div>Q3</div><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="left:18%;width:48.1%;background:#52c41a"></div></div><div class="bar-val">+0.00056 [0.00034, 0.00081]</div></div>
+    <div class="bar-row"><div>Q4</div><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="left:18%;width:15.5%;background:#6ea8d8"></div></div><div class="bar-val">+0.00018 [−0.00009, 0.00050]</div></div>
+    <div class="bar-row"><div>Q5 最大</div><div class="bar-track"><div class="bar-mid"></div><div class="bar-fill" style="left:18%;width:10.3%;background:#6ea8d8"></div></div><div class="bar-val">+0.00012 [−0.00013, 0.00060]</div></div>
+  </div>
+  <p class="note">Q3 的 40 次自助为探索性结果（主检验用 150 次），不能当作新发现；把它当「最优点位」去调仓属于事后挑参数。</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">阈值口径</th><th>M4</th><th>95% CI</th><th>自助为负占比</th></tr></thead>
+    <tbody>
+      <tr><td class="l">市值前 1,500 只</td><td class="down">+0.00025</td><td>[+0.00002, +0.00056]</td><td>2.5%</td></tr>
+      <tr><td class="l">市值前 2,000 只</td><td>+0.00023</td><td>[−0.00000, +0.00052]</td><td>压线</td></tr>
+      <tr><td class="l">全市场（清洗后）</td><td>+0.00018</td><td>[−0.00006, +0.00046]</td><td>6%</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="no">05</span>板块 × 市值：主板微盘是唯一 100% 为负的格子</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="l">格子（未清洗面板）</th><th>M4</th><th>95% CI</th><th class="l">读法</th></tr></thead>
+    <tbody>
+      <tr><td class="l">主板 · 大市值</td><td>+0.00015</td><td>[−0.00000, +0.00037]</td><td class="l">方向为正，压线</td></tr>
+      <tr><td class="l">创业板 / 科创板 · 大市值</td><td class="down">+0.00040</td><td>[+0.00003, +0.00076]</td><td class="l">显著为正</td></tr>
+      <tr><td class="l">主板 · 小市值</td><td class="up">−0.00016</td><td>[−0.00026, −0.00007]</td><td class="l">显著为负，且不可交易</td></tr>
+      <tr><td class="l">创业板 / 科创板 · 小市值</td><td>+0.00025</td><td>[−0.00002, +0.00053]</td><td class="l">方向为正，不显著</td></tr>
+    </tbody>
+  </table></div>
+  <div class="warnbox"><b>主板小市值的负号不能拿来做空。</b>这一格里大量是 ST、重组、连续涨跌停与流动性枯竭的票，融券成本与可借券源都不成立。把它当作「反向策略」是把数据缺陷当成信号。</div>
+</section>
+
+<section>
+  <h2><span class="no">06</span>产品里怎么用：只做减法，不做预测</h2>
+  <p class="lead">v5 没有给出新的买点，只给出一条<b>适用域边界</b>。所以 4.9.1 落地的是一道闸门，而不是一个信号。</p>
+  <div class="card">
+    <div class="h">已落地（4.9.1）</div>
+    <ul>
+      <li><b>剔除微盘：</b>筛选面板新增「剔除微盘(&lt;80 亿)」并默认勾选；结果表与手机卡片在名称后标出大盘 / 中盘 / 小盘 / 微盘。</li>
+      <li><b>组合层强制闸门：</b>「按约束生成组合」无论面板是否勾选，都会剔除 ST 与总市值 &lt;80 亿的标的，并在结果上方显示剔除数量（ST / 微盘 / 缺市值分开计）。</li>
+      <li><b>组合表新增市值列：</b>让「这只票在不在适用域里」一眼可见，而不是藏在参数里。</li>
+      <li><b>文案边界：</b>组合说明明确写「适用域按 v5 收窄到非 ST、≥80 亿」，不承诺收益。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="h">刻意不做</div>
+    <ul>
+      <li>不做「微盘反向」策略——不可交易，且负号来自数据失真。</li>
+      <li>不把 Q3 当最优市值档——探索性结果，样本内挑档位等于过拟合。</li>
+      <li>不宣称 alpha：v4 的组合回测 Sharpe 0.59、标准误 0.75，连「显著大于零」都谈不上。</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">07</span>还没解决的三件事</h2>
+  <ol>
+    <li><b>为什么是 Q3 而不是单调递增：</b>可能是流动性—波动率的非线性，也可能是行业构成差异，目前没有能区分两者的检验。</li>
+    <li><b>1,500 只这条线是经验值：</b>它来自「CI 下界刚过零」，不是结构性断点。真实边界可能随行情移动。</li>
+    <li><b>成本仍是硬约束：</b>效应量级 0.0002~0.0003（约 2~3 个基点/日）在双边 0.20% 的成本下，需要极低换手才留得住，这一点 v4 已验证过。</li>
+  </ol>
+  <div class="okbox"><b>可信的部分：</b>方向、适用域、以及「扩池更强」是筛选规则产物这三条，已经用同代码复现 + 三路切分交叉确认。<b>不可信的部分：</b>任何把它当每日买卖信号的做法。</div>
+</section>
+
+<div class="foot">
+  数据与复现：全市场池 <code>data/universe_all.json</code>（2,829 只 / 49 行业），行情走腾讯前复权日线；
+  脚本 <code>pcs_v5_fullmarket.py</code> / <code>pcs_v5_replicate379.py</code> / <code>pcs_v5_quintile.py</code> / <code>pcs_v5_robust.py</code> / <code>pcs_v5_clean.py</code>；
+  预注册 <code>prereg_v5.md</code>（sha256 <code>efb3b96f6921f5c868f346f988d433818c6e844c95c4e05832b2ab72cd0c3521</code>）。<br>
+  本页为研究记录，不是投资建议；所有系数均为历史样本内估计，不构成对未来收益的承诺。
+</div>
+
+</div></body></html>

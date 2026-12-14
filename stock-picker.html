@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>window.APP_VERSION = '4.9.0';</script>
+<script>window.APP_VERSION = '4.9.1';</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -1219,6 +1219,7 @@ body {
     <button type="button" class="plan-btn primary" onclick="buildPortfolio()">按约束生成组合</button>
     <span id="costHint" style="font-size:11.5px;color:var(--text-sec)"></span>
   </div>
+  <div class="plan-note" style="border-top:1px dashed var(--border);padding-top:8px">适用域：衡极论 v5 全市场检验（2,549 只 / 124.4 万行）显示，交互效应只在<b>市值前约 1,500 只、非 ST</b>的样本中为正；微盘组（尤其主板 &lt;80 亿）方向为负且不可交易，组合生成已强制剔除。<a href="./research-pcs.html" style="color:#c4b5fd">查看检验报告 →</a></div>
   <div class="plan-note">成本口径：双边 0.20%（佣金 0.025%×2 + 印花税 0.05% + 过户费 0.002% + 滑点 0.10%），按周期折算年化后从评分中扣除，得到「净评分」。目标仓位 <b id="planTargetPos">—</b>。</div>
   <div class="plan-out" id="planOut"></div>
 </div>
@@ -1308,6 +1309,7 @@ body {
       <div class="checkbox-group">
         <label class="checkbox-item active"><input type="checkbox" value="noST" checked>排除ST</label>
         <label class="checkbox-item active"><input type="checkbox" value="noHighPE" checked>排除高PE(>80)</label>
+        <label class="checkbox-item active"><input type="checkbox" value="noMicro" checked>剔除微盘(&lt;80亿)</label>
       </div>
     </div>
 
@@ -1497,6 +1499,8 @@ function renderMobileCards(data) {
     if (item.score >= 75) tags += '<span class="mpc-tag">高分</span>';
     if (item.pe > 0 && item.pe < 15) tags += '<span class="mpc-tag green">低PE</span>';
     if (pct > -2 && pct < 0) tags += '<span class="mpc-tag blue">回踩</span>';
+    const _ct = capTier(item.total_mv);
+    if (_ct) tags += '<span class="mpc-tag" style="color:' + _ct.c + '">' + _ct.label + '</span>';
     
     html += `<div class="mobile-pick-card" onclick="viewDetail('${item.stock.code}')">
       <div class="mpc-left">
@@ -1630,6 +1634,7 @@ async function loadData(force) {
     f23: q.pb * 100, f8: q.turnover * 100, f6: q.amount,
     f10: q.vol_ratio ? q.vol_ratio * 100 : (q.turnover > 0 ? 100 : 0),
     f15: q.high * 100, f16: q.low * 100, f17: q.open * 100, f18: q.prev_close * 100,
+    total_mv: q.total_mv || 0, f20: q.total_mv || 0,
     pe: q.pe, turnover: q.turnover, amount: q.amount, volume: q.volume,
     market: q.market, symbol: q.symbol, quoteTime: q.time
   }));
@@ -1658,6 +1663,24 @@ function calcSimpleScore(d) {
   if (d.f6 && Number(d.f6) > 1e8) score += 5;
 
   return Math.min(100, Math.max(0, score));
+}
+
+// 市值分层（衡极论 v5 适用域：效应集中在市值前约 1500 只，微盘二次项为负）
+function capTier(mv) {
+  if (!mv || !isFinite(mv) || mv <= 0) return null;
+  const y = mv / 1e8;
+  if (y >= 1000) return { label: '大盘', c: '#c4b5fd' };
+  if (y >= 300) return { label: '中盘', c: '#7dd3fc' };
+  if (y >= 80) return { label: '小盘', c: '#9fb0c6' };
+  return { label: '微盘', c: '#f5c451' };
+}
+
+function capBadge(mv) {
+  const t = capTier(mv);
+  if (!t) return '';
+  return '<span title="总市值约 ' + (mv / 1e8).toFixed(0) + ' 亿" style="font-size:10.5px;padding:1px 5px;'
+    + 'margin-left:5px;border-radius:5px;border:1px solid ' + t.c + '55;color:' + t.c + ';white-space:nowrap">'
+    + t.label + '</span>';
 }
 
 // 基本面分：用实时 PE/PB/成交额计算，不依赖静态财务快照
@@ -1738,6 +1761,8 @@ async function runScreening() {
   const cbHighPE = document.querySelector('input[value="noHighPE"]');
   const excludeST = !cbST || cbST.checked;
   const excludeHighPE = !cbHighPE || cbHighPE.checked;
+  const cbMicro = document.querySelector('input[value="noMicro"]');
+  const excludeMicro = !cbMicro || cbMicro.checked;
 
   // 选中的板块
   const selectedSectors = [];
@@ -1778,6 +1803,7 @@ async function runScreening() {
     if (item.pe > 0 && (item.pe < minPE || item.pe > maxPE)) return false;
     if (excludeHighPE && item.pe > 0 && item.pe > 80) return false;
     if (excludeST && /ST/i.test(item.stock.name)) return false;
+    if (excludeMicro && item.total_mv > 0 && item.total_mv < 80e8) return false;
     if (item.pct < minChange || item.pct > maxChange) return false;
     if (item.turnover > 0 && item.turnover < minTurnover) return false;
     for (const t of techConditions) {
@@ -1850,7 +1876,7 @@ function renderResults(data) {
 
     html += '<tr>';
     html += `<td style="color:var(--text-sec);font-variant-numeric:tabular-nums">${item.stock.code}</td>`;
-    html += `<td><strong>${item.stock.name}</strong></td>`;
+    html += `<td><strong>${item.stock.name}</strong>${capBadge(item.total_mv)}</td>`;
     html += `<td style="color:var(--text-sec)">${item.stock.sector}</td>`;
     html += `<td class="nums"><span class="score-badge ${scoreClass}">${item.score}</span></td>`;
     const net = item.netScore != null ? item.netScore : item.score;
@@ -2166,7 +2192,20 @@ async function buildPortfolio() {
   const exposure = planRegime ? planRegime.pos : 50;
   out.innerHTML = '<div style="font-size:12px;color:var(--text-sec)">正在按约束分配（含 20 日波动率过滤）…</div>';
 
-  const cand = src.slice(0, Math.min(src.length, n + 8));
+  // 衡极论 v5 适用域闸门：组合层强制剔除 ST 与微盘（<80 亿），与筛选面板是否勾选无关
+  const gated = [];
+  let dropST = 0, dropMicro = 0, dropNoCap = 0;
+  for (const it of src) {
+    if (/ST/i.test(it.stock.name)) { dropST++; continue; }
+    if (!(it.total_mv > 0)) { dropNoCap++; continue; }
+    if (it.total_mv < 80e8) { dropMicro++; continue; }
+    gated.push(it);
+  }
+  if (!gated.length) {
+    out.innerHTML = '<div style="font-size:12px;color:var(--text-sec)">候选池里没有满足适用域的标的（需非 ST、总市值 ≥80 亿）。当前池偏小盘，请换板块或放宽其它条件后重试。</div>';
+    return;
+  }
+  const cand = gated.slice(0, Math.min(gated.length, n + 8));
   let volMap = {};
   try {
     const vols = await AST.batchRun(cand, async function (it) {
@@ -2205,7 +2244,7 @@ async function buildPortfolio() {
     rows.push({
       code: it.stock.code, name: it.stock.name, sector: sec,
       score: it.netScore != null ? it.netScore : it.score,
-      vol: volMap[it.stock.code] || 0, w: w
+      vol: volMap[it.stock.code] || 0, w: w, mv: it.total_mv || 0
     });
   }
 
@@ -2226,17 +2265,21 @@ async function buildPortfolio() {
     + '<span>目标仓位 <b style="color:var(--text)">' + exposure + '%</b></span>'
     + '<span>已分配 <b style="color:var(--text)">' + used + '%</b></span>'
     + '<span>持仓 <b style="color:var(--text)">' + rows.length + ' 只</b></span>'
+    + '<span>剔除 <b style="color:var(--text)">' + (dropST + dropMicro + dropNoCap) + ' 只</b>'
+    + '（ST ' + dropST + ' / 微盘 ' + dropMicro + ' / 缺市值 ' + dropNoCap + '）</span>'
     + '<span style="color:' + (overlap != null && overlap > 0.6 ? 'var(--up)' : 'var(--text-sec)') + '">' + crown + '</span>'
     + '</div>';
-  html += '<table><thead><tr><th>代码</th><th>名称</th><th>行业</th><th>净评分</th><th>20日波动</th><th>权重</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>代码</th><th>名称</th><th>市值</th><th>行业</th><th>净评分</th><th>20日波动</th><th>权重</th></tr></thead><tbody>';
   rows.forEach(r => {
-    html += '<tr><td>' + r.code + '</td><td>' + r.name + '</td><td>' + r.sector + '</td>'
+    const _t = capTier(r.mv);
+    html += '<tr><td>' + r.code + '</td><td>' + r.name + '</td><td>' + (_t ? _t.label : '--') + '</td><td>' + r.sector + '</td>'
       + '<td>' + r.score + '</td><td>' + (r.vol ? r.vol.toFixed(2) + '%' : '--') + '</td>'
       + '<td>' + r.w + '%</td></tr>';
   });
   html += '</tbody></table>'
     + '<div style="font-size:11.5px;color:var(--text-sec);line-height:1.7;margin-top:8px">'
-    + '约束：单票 ≤10%、单行业 ≤30%、剔除 20 日波动最高 10%、总仓位不超过档位。'
+    + '约束：单票 ≤10%、单行业 ≤30%、剔除 20 日波动最高 10%、总仓位不超过档位；'
+    + '适用域按衡极论 v5 检验结果收窄到非 ST、总市值 ≥80 亿的标的（微盘二次项为负）。'
     + '组合由规则机械生成，仅用于研究，不构成买卖建议。</div>';
   out.innerHTML = html;
 }
@@ -2437,7 +2480,7 @@ if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
 
 <!-- Copyright -->
 <div style="text-align:center;font-size:11px;color:#8b95a7;padding:16px 12px calc(104px + env(safe-area-inset-bottom, 0px));line-height:1.7">
-  v4.9.0 · © 2026 Moses 版权所有<br>
+  v4.9.1 · © 2026 Moses 版权所有<br>
   <a href="mailto:moses.lee@outlook.com" style="color:#8b95a7;text-decoration:none">moses.lee@outlook.com</a>
 </div>
 

@@ -4,12 +4,12 @@
   var isApp = /AStockApp\//i.test(ua) || (typeof window !== 'undefined' && window.ASTOCK_APP === true);
   var base = 'https://moseslee-commits.github.io/astock-pwa/';
   window.ASTOCK_RELEASE = {
-    "version": "4.9.0",
-    "code": 490,
-    "apk": isApp ? base + "astock_v4.9.0.apk" : "",
-    "page": isApp ? base + "astock_v4.9.0.apk" : base + "mobile.html",
-    "notes": "4.9.0：新增大盘档位与目标仓位（0/30/50/70/100 五档）、按交易成本折算的净评分、受约束的组合生成；修复托管页面 /api 探测 404；新增梁文锋与幻方量化策略研究页。",
-    "date": "2026-12-10",
+    "version": "4.9.1",
+    "code": 491,
+    "apk": isApp ? base + "astock_v4.9.1.apk" : "",
+    "page": isApp ? base + "astock_v4.9.1.apk" : base + "mobile.html",
+    "notes": "4.9.1：把衡极论 v5 全市场检验的适用域落进产品——结果与组合新增市值分层（大盘/中盘/小盘/微盘），筛选默认剔除微盘(<80亿)，组合生成强制非 ST 且总市值≥80亿并显示剔除数量；新增研究页《衡极论 v5 全市场检验》。",
+    "date": "2026-12-14",
     "channel": "apk"
   };
 })();
