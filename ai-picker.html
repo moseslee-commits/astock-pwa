@@ -57,6 +57,12 @@
   .d-row i.pos{color:#7ee2b0;background:rgba(74,222,128,.1)}
   .d-row i.neg{color:#ff9b9b;background:rgba(239,75,75,.1)}
   .d-row i.cata{color:#ffd98a;background:rgba(245,196,81,.1)}
+  .tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .sig{font-size:11px;border-radius:7px;padding:3px 7px;background:rgba(255,255,255,.05);color:#c8cddb}
+  .sig.up{color:#7ee2b0;background:rgba(74,222,128,.1)}
+  .sig.down{color:#ff9b9b;background:rgba(239,75,75,.1)}
+  .sig.flat{color:var(--muted)}
+  .tech-vals{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:#aab3c5;line-height:1.8}
   .empty{color:var(--muted);font-size:13px;padding:14px 0}
   .footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 14px 8px;line-height:1.7}
   .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(13,17,23,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -921,7 +927,7 @@
 <body>
 <div class="head">
   <h1>🤖 AI 智能研判</h1>
-  <span class="badge header-badge">v4.9.2</span>
+  <span class="badge header-badge">v4.9.3</span>
 </div>
 
 <div class="wrap">
@@ -1005,7 +1011,7 @@
   <a class="mobile-nav-item" href="./mobile.html"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.5"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg></span><span class="label">我的</span></a>
 </div>
 <script>
-window.APP_VERSION = '4.9.2';
+window.APP_VERSION = '4.9.3';
 </script>
 <script>
 (function () {
@@ -1053,6 +1059,57 @@ window.APP_VERSION = '4.9.2';
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
+  }
+
+  var SIG_UP = ['MACD金叉', 'MACD红柱', '柱体走强', 'KDJ金叉', 'KDJ超卖', '贴近上轨',
+    '跌破布林下轨', 'CCI强势', 'WR超卖', '负乖离偏大', 'OBV资金流入', 'PSY过冷'];
+  var SIG_DOWN = ['MACD死叉', 'MACD绿柱', '柱体走弱', 'KDJ死叉', 'KDJ超买', '突破布林上轨',
+    'CCI弱势', 'WR超买', '正乖离偏大', 'OBV资金流出', 'PSY过热'];
+
+  function fmtNum(value, digits) {
+    var n = Number(value);
+    if (value == null || value === '' || !isFinite(n)) return '—';
+    return n.toFixed(digits == null ? 2 : digits);
+  }
+
+  // 本地算出的经典指标读数行：模型只解读，数字一律以这里为准
+  function techValues(tech) {
+    if (!tech) return '';
+    var parts = [];
+    var m = tech.macd || {};
+    if (m.hist != null) {
+      var cross = m.cross === 'golden' ? ' 金叉' : (m.cross === 'dead' ? ' 死叉' : '');
+      parts.push('MACD ' + fmtNum(m.hist) + cross);
+    }
+    var k = tech.kdj || {};
+    if (k.k != null) parts.push('KDJ ' + fmtNum(k.k, 0) + '/' + fmtNum(k.d, 0) + '/' + fmtNum(k.j, 0));
+    var b = tech.boll || {};
+    if (b.pct_b != null) parts.push('布林 ' + Math.round(Number(b.pct_b) * 100) + '%');
+    var dm = tech.dmi || {};
+    if (dm.adx != null) parts.push('ADX ' + fmtNum(dm.adx, 0) + (dm.pdi != null ? ' (+DI ' + fmtNum(dm.pdi, 0) + '/-DI ' + fmtNum(dm.mdi, 0) + ')' : ''));
+    if (tech.cci14 != null) parts.push('CCI ' + fmtNum(tech.cci14, 0));
+    if (tech.wr14 != null) parts.push('WR ' + fmtNum(tech.wr14, 0));
+    if (tech.bias20_pct != null) parts.push('BIAS ' + fmtNum(tech.bias20_pct, 1) + '%');
+    if (tech.obv20_x != null) parts.push('OBV ' + fmtNum(tech.obv20_x, 1) + '×');
+    return parts.join(' · ');
+  }
+
+  function techTags(tech) {
+    if (!tech) return '';
+    var out = '';
+    (tech.signals || []).slice(0, 5).forEach(function (name) {
+      var cls = 'sig';
+      if (SIG_UP.indexOf(name) >= 0) cls += ' up';
+      else if (SIG_DOWN.indexOf(name) >= 0) cls += ' down';
+      else cls += ' flat';
+      out += '<span class="' + cls + '">' + esc(name) + '</span>';
+    });
+    var bull = Number(tech.bull || 0);
+    var bear = Number(tech.bear || 0);
+    if (bull || bear) {
+      out += '<span class="sig flat">多 ' + bull + ' / 空 ' + bear + '</span>';
+    }
+    return out ? '<div class="tech">' + out + '</div>' : '';
   }
 
   function cleanText(text) {
@@ -1298,10 +1355,16 @@ window.APP_VERSION = '4.9.2';
           (d.support != null ? esc(d.support) : '—') + ' / ' +
           (d.resistance != null ? esc(d.resistance) : '—') + '</span></div>';
       }
+      var tech = p.tech || {};
       var head = [d.horizon, d.action].filter(Boolean).map(esc).join(' · ');
       var detailHtml = row('趋势', d.trend) + row('量能', d.volume) +
-        row('动量', d.momentum) + row('位置', d.position) +
-        row('估值', d.valuation) + levels +
+        row('动量', d.momentum) + row('指标', d.indicator) + row('位置', d.position) +
+        row('估值', d.valuation) +
+        (function () {
+          var vals = techValues(tech);
+          return vals ? '<div class="d-row"><span class="d-label">读数</span><span class="tech-vals">' +
+            esc(vals) + '</span></div>' : '';
+        })() + levels +
         list('优势', d.strengths, 'pos') + list('不足', d.weaknesses, 'neg') +
         list('催化', d.catalysts, 'cata') + row('盯什么', d.watch);
       var detailBlock = detailHtml
@@ -1317,6 +1380,7 @@ window.APP_VERSION = '4.9.2';
         '</div></div>' +
         '<div class="pick-score">' + esc(p.final_score) + '</div></div>' +
         '<div class="thesis">' + esc(p.thesis || '模型未给出解释') + '</div>' +
+        techTags(p.tech) +
         detailBlock +
         '<div class="tags">' + tags + '</div>' +
         '<button type="button" class="link" data-symbol="' + esc(p.symbol) + '">查看实时行情 →</button>';
