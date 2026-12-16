@@ -1,9 +1,9 @@
 /* Web 版更新清单：只描述网页更新，绝不包含 APK 下载地址。 */
 window.ASTOCK_WEB_RELEASE = {
-  "version": "4.9.2",
+  "version": "4.9.3",
   "code": 491,
   "page": "https://moseslee-commits.github.io/astock-pwa/dashboard.html",
-  "notes": "4.9.2：AI 研判默认解锁——不再裁剪模型措辞、不再把结果降级为「仅观察」、AI 分数直接参与最终排序，买卖与权重由你自己决定；页面新增 AI 权重滑杆（0-100%，其余为规则分）；候选上限 30→120 只，模型漏答自动单只补拾（实测 30/30）。",
+  "notes": "4.9.3：AI 研判纳入 10 个经典技术指标——MACD、KDJ、BOLL、DMI/ADX、CCI、WR、BIAS、OBV、ROC、PSY，全部本地计算（无未来函数），模型据此给出「指标」共振解读；卡片新增多空信号标签与指标读数行，并加信号校准，模型把方向说反时自动以本地信号为准。",
   "date": "2026-12-14",
   "channel": "web"
 };
