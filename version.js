@@ -1,5 +1,5 @@
 /* 双通道兼容清单：APK 显示安装包，浏览器只显示网页入口（旧客户端也适用）
-   注：4.9.2 为网页/桌面版更新，安卓包仍是 4.9.1，故 App 通道版本号保持 4.9.1，避免反复提示下载同一个包。 */
+   注：4.9.3 为网页/桌面版更新，安卓包仍是 4.9.1，故 App 通道版本号保持 4.9.1，避免反复提示下载同一个包。 */
 (function () {
   var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
   var isApp = /AStockApp\//i.test(ua) || (typeof window !== 'undefined' && window.ASTOCK_APP === true);
